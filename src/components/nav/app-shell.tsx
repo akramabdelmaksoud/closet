@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  Crown,
   DoorOpen,
   Grid2x2,
   Home,
@@ -27,6 +28,7 @@ import { cn, relativeDays } from "@/lib/utils";
 
 const NAV = [
   { href: "/home", label: "Home", icon: Home },
+  { href: "/hijab", label: "Hijab Studio", icon: Crown },
   { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { href: "/closet", label: "Closet", icon: DoorOpen },
   { href: "/stylist", label: "AI Stylist", icon: Sparkles },
@@ -38,9 +40,9 @@ const NAV = [
 
 const DOCK = [
   { href: "/home", label: "Home", icon: Home },
-  { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
+  { href: "/hijab", label: "Hijab", icon: Crown },
   { href: "/stylist", label: "Stylist", icon: WandSparkles, hero: true },
-  { href: "/outfits", label: "Looks", icon: LayoutGrid },
+  { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);

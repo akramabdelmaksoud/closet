@@ -1,60 +1,56 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, Crown } from "lucide-react";
 import { Tilt } from "@/components/fx/effects";
-import { GarmentArt } from "@/components/garment/garment-art";
 import { ScoreRing } from "@/components/outfit/outfit-visuals";
 
-const PIECES = [
-  { c: "coats", col: "#C9A27A", cls: "col-span-2 row-span-2" },
-  { c: "blouses", col: "#14B88F", cls: "" },
-  { c: "trousers", col: "#EFE6D2", cls: "" },
-  { c: "heels", col: "#D9B8A0", cls: "" },
-  { c: "bags", col: "#B98B55", cls: "" },
-  { c: "necklaces", col: "#D1AE52", cls: "" },
+const PHOTOS = [
+  { src: "/images/inspo/hq-hero.jpg", alt: "Hijabi woman in an elegant beige look", cls: "col-span-2 row-span-2" },
+  { src: "/images/inspo/hj-1.jpg", alt: "Hijabi street style in a mustard maxi dress", cls: "" },
+  { src: "/images/inspo/hq-sd.jpg", alt: "Hijab with a denim jacket and hat", cls: "" },
+  { src: "/images/inspo/hq-gl.jpg", alt: "Glamorous red lace with a blush hijab", cls: "col-span-2" },
+  { src: "/images/inspo/hq-pc.jpg", alt: "Hijabi poetcore look with a book", cls: "" },
 ];
 
-/** Animated hero "outfit generation" showcase. */
+/** Hero showcase — real hijabi looks with an animated AI score. */
 export function HeroLook() {
   return (
-    <Tilt className="relative mx-auto w-full max-w-md">
-      <motion.div initial={{ opacity: 0, y: 40, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} className="glass-strong rounded-[2.5rem] p-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="eyebrow">Dinner · Quiet Luxury</p>
-            <p className="font-display text-3xl font-semibold">Golden Hour</p>
-          </div>
-          <ScoreRing score={98} />
-        </div>
-        <div className="mt-4 grid grid-cols-3 grid-rows-3 gap-2">
-          {PIECES.map((p, i) => (
+    <Tilt className="relative mx-auto w-full max-w-md" max={4}>
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+        className="glass-strong rounded-[2.5rem] p-3"
+      >
+        <div className="grid aspect-[4/5] grid-cols-3 grid-rows-3 gap-2">
+          {PHOTOS.map((p, i) => (
             <motion.div
-              key={p.c}
-              className={`aspect-square rounded-2xl bg-gradient-to-br from-white to-ice-soft p-2 ${p.cls}`}
-              initial={{ opacity: 0, scale: 0.6, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ delay: 0.5 + i * 0.12, type: "spring", stiffness: 200, damping: 16 }}
+              key={p.src}
+              className={`relative overflow-hidden rounded-[1.4rem] ${p.cls}`}
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.3 + i * 0.12, type: "spring", stiffness: 160, damping: 18 }}
             >
-              <GarmentArt category={p.c} color={p.col} backdrop={false} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.src} alt={p.alt} className="h-full w-full object-cover object-[50%_25%] transition-transform duration-700 hover:scale-105" fetchPriority={i === 0 ? "high" : "auto"} />
             </motion.div>
           ))}
         </div>
-        <ul className="mt-4 space-y-1.5">
-          {["Excellent color harmony — analogous warmth", "Perfectly pitched for dinner", "Balanced proportions with a single focal point"].map((r, i) => (
-            <motion.li key={r} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.4 + i * 0.15 }} className="flex items-center gap-2 text-sm text-ink-soft">
-              <Check className="size-4 text-emerald-deep" /> {r}
-            </motion.li>
-          ))}
-        </ul>
+        <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-4">
+          <div>
+            <p className="eyebrow flex items-center gap-1.5"><Crown className="size-3.5" /> Hijabi Edit · Dinner</p>
+            <p className="font-display text-2xl font-semibold">Golden Hour</p>
+          </div>
+          <ScoreRing score={98} size={64} stroke={6} />
+        </div>
       </motion.div>
-      <motion.div className="glass absolute -left-6 top-24 hidden rounded-3xl px-4 py-3 sm:block" animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 5 }}>
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">Today</p>
-        <p className="font-display text-2xl font-semibold">18° · Clear</p>
+      <motion.div className="glass absolute -left-6 top-16 hidden rounded-3xl px-4 py-3 sm:block" animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 5 }}>
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">Hijab of the day</p>
+        <p className="flex items-center gap-2 font-display text-xl font-semibold"><span className="size-4 rounded-full bg-[#B07A48] ring-2 ring-white" /> Caramel satin</p>
       </motion.div>
-      <motion.div className="glass absolute -right-4 bottom-16 hidden rounded-3xl px-4 py-3 sm:block" animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 6 }}>
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-muted">Cost per wear</p>
-        <p className="font-display text-2xl font-semibold">$4.20</p>
+      <motion.div className="glass absolute -right-4 bottom-24 hidden rounded-3xl px-4 py-3 sm:block" animate={{ y: [0, 10, 0] }} transition={{ repeat: Infinity, duration: 6 }}>
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Check className="size-4 text-emerald-deep" /> Modest &amp; on-trend</p>
       </motion.div>
     </Tilt>
   );

@@ -9,6 +9,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:30
 /** Routes that require a session when Supabase is configured. */
 export const PROTECTED_PREFIXES = [
   "/home",
+  "/hijab",
   "/wardrobe",
   "/closet",
   "/stylist",

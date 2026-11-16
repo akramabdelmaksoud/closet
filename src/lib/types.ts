@@ -30,6 +30,7 @@ export type CategoryGroup =
   | "custom";
 
 export type Slot =
+  | "hijab"
   | "top"
   | "outer"
   | "bottom"
@@ -120,6 +121,8 @@ export interface Profile {
   longitude?: number | null;
   currency: string;
   onboarded: boolean;
+  /** Hijab styling mode: looks, inspiration and the stylist default to modest, hijab-friendly styling. */
+  wearsHijab?: boolean;
   email?: string | null;
 }
 
@@ -195,4 +198,6 @@ export interface RecommendationContext {
   excludeIds?: string[];
   date?: Date;
   hemisphere?: "north" | "south";
+  /** Modest / hijab-friendly styling: favors coverage and coordinates a hijab. */
+  modest?: boolean;
 }

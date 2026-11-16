@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CalendarDays, Plus, Shirt, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarDays, Crown, Plus, Shirt, Sparkles, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiThinking, AnimatedNumber, Reveal } from "@/components/fx/effects";
 import { GeneratedOutfitCard } from "@/components/outfit/generated-outfit-card";
@@ -37,13 +37,13 @@ export default function HomePage() {
       setThinking(true);
       // A short beat so the AI animation reads as deliberate.
       setTimeout(() => {
-        const [best] = generateOutfits(items, { occasion, preferredStyles: profile?.preferredStyles, weather, hemisphere: settings?.hemisphere }, { count: 1, variety });
+        const [best] = generateOutfits(items, { occasion, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, weather, hemisphere: settings?.hemisphere }, { count: 1, variety });
         setLook(best ?? null);
         setThinking(false);
         if (best) void logRecommendation({ kind: occasion === "everyday" ? "ootd" : "occasion", context: { occasion }, itemIds: best.itemIds, score: best.score, reasons: best.reasons });
       }, variety ? 900 : 500);
     },
-    [items, occasion, profile?.preferredStyles, weather, settings?.hemisphere],
+    [items, occasion, profile?.preferredStyles, profile?.wearsHijab, weather, settings?.hemisphere],
   );
 
   useEffect(() => compose(0), [compose]);
@@ -112,6 +112,21 @@ export default function HomePage() {
           </div>
           <WeatherCard />
         </section>
+      )}
+
+      {profile?.wearsHijab && (
+        <Reveal>
+          <Link href="/hijab" className="group relative block overflow-hidden rounded-4xl shadow-lift">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/inspo/hq-ql.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#062F2A]/90 via-[#0A4F5A]/55 to-transparent" />
+            <div className="relative flex min-h-[180px] flex-col justify-center p-7 sm:p-9">
+              <p className="flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-aqua"><Crown className="size-4" /> Hijab Studio</p>
+              <p className="mt-2 max-w-md font-display text-3xl font-semibold leading-tight text-white sm:text-4xl">Your hijab of the day is ready.</p>
+              <p className="mt-1 text-sm text-white/80">Shade-matched to today&apos;s look, with the perfect drape and fabric. →</p>
+            </div>
+          </Link>
+        </Reveal>
       )}
 
       {items && items.length > 0 && (

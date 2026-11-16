@@ -14,6 +14,7 @@ const SECTIONS = [
   { key: "hanging", label: "Hanging Clothes", blurb: "Tops, layers, dresses & bottoms on the rail." },
   { key: "shoes", label: "Shoe Shelves", blurb: "Every pair, lit like a boutique." },
   { key: "bags", label: "Bag Shelves", blurb: "Your handbag gallery." },
+  { key: "hijabs", label: "Hijab Drawer", blurb: "Your hijabs, folded by shade." },
   { key: "jewelry", label: "Jewelry Drawers", blurb: "Open a drawer to reveal its treasures." },
   { key: "accessories", label: "Accessories", blurb: "Watches, belts, scarves, eyewear & scent." },
 ] as const;
@@ -25,6 +26,7 @@ function sectionOf(i: ClothingItem): SectionKey | null {
   if (slot === "shoes") return "shoes";
   if (slot === "bag") return "bags";
   if (slot === "jewelry") return "jewelry";
+  if (slot === "hijab") return "hijabs";
   if (["watch", "belt", "scarf", "eyewear", "fragrance"].includes(slot)) return "accessories";
   return null;
 }
@@ -85,7 +87,7 @@ export default function ClosetPage() {
               <EmptyState title="This section is empty" body="Add pieces to your wardrobe and they'll appear here automatically." />
             ) : section === "hanging" ? (
               <HangingRail items={list} />
-            ) : section === "jewelry" ? (
+            ) : section === "jewelry" || section === "hijabs" ? (
               <Drawers items={list} />
             ) : (
               <Shelves items={list} perShelf={section === "shoes" ? 5 : 4} />

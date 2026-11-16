@@ -243,7 +243,7 @@ export async function logRecommendation(rec: RecommendationLog) {
 export function useSeedDemo() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => (await getRepo()).seedDemo(),
+    mutationFn: async (opts?: { hijab?: boolean }) => (await getRepo()).seedDemo(opts),
     onSuccess: () => qc.invalidateQueries(),
   });
 }

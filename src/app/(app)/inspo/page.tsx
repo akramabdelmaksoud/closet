@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { FolderPlus, Heart, Plus, Trash2, Wand2 } from "lucide-react";
+import { Flame, FolderPlus, Heart, Plus, Trash2, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { GarmentArt } from "@/components/garment/garment-art";
@@ -12,8 +12,11 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { Chip, EmptyState } from "@/components/ui/misc";
 import { colorName } from "@/lib/engine/color";
 import { generateOutfits } from "@/lib/engine/recommend";
-import { useBoards, useDeleteBoard, useItems, useSaveBoard, useSavedInspo, useToggleInspo } from "@/lib/hooks/queries";
-import { INSPO, INSPO_CATEGORIES, type InspoCategory, type InspoLook } from "@/lib/inspo";
+import { useBoards, useDeleteBoard, useItems, useProfile, useSaveBoard, useSavedInspo, useToggleInspo } from "@/lib/hooks/queries";
+import { INSPO, INSPO_CATEGORIES, TREND_SOURCES, type InspoCategory, type InspoLook } from "@/lib/inspo";
+
+const TRENDING = new Set(INSPO_CATEGORIES.filter((c) => c.trending).map((c) => c.key));
+import { INSPO_IMAGES } from "@/lib/data/image-manifest";
 import type { Moodboard } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
 
@@ -21,7 +24,9 @@ type View = "feed" | "saved" | "boards";
 
 export default function InspoPage() {
   const [view, setView] = useState<View>("feed");
-  const [cat, setCat] = useState<InspoCategory | "all">("all");
+  const { data: profile } = useProfile();
+  const [chosenCat, setCat] = useState<InspoCategory | "all" | "trending" | null>(null);
+  const cat = chosenCat ?? (profile?.wearsHijab ? "hijabi" : "trending");
   const { data: saved = [] } = useSavedInspo();
   const { data: boards = [] } = useBoards();
   const [boardFor, setBoardFor] = useState<InspoLook | null>(null);
@@ -29,8 +34,14 @@ export default function InspoPage() {
 
   const looks = useMemo(() => {
     const base = view === "saved" ? INSPO.filter((l) => saved.includes(l.id)) : INSPO;
-    return cat === "all" ? base : base.filter((l) => l.category === cat);
-  }, [view, cat, saved]);
+    const list =
+      cat === "all" ? base
+        : cat === "trending" ? base.filter((l) => TRENDING.has(l.category))
+          : cat === "hijabi" ? base.filter((l) => l.hijabi)
+            : base.filter((l) => l.category === cat);
+    // Hijab-first: hijabi versions lead every category.
+    return profile?.wearsHijab ? [...list].sort((a, b) => Number(!!b.hijabi) - Number(!!a.hijabi)) : list;
+  }, [view, cat, saved, profile?.wearsHijab]);
 
   return (
     <div>
@@ -52,9 +63,35 @@ export default function InspoPage() {
 
       {view !== "boards" && (
         <div className="mt-6 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {profile?.wearsHijab && <Chip active={cat === "hijabi"} onClick={() => setCat("hijabi")}>Hijabi Edit</Chip>}
+          <Chip active={cat === "trending"} onClick={() => setCat("trending")}><Flame className="size-3.5" /> Trending 2026</Chip>
           <Chip active={cat === "all"} onClick={() => setCat("all")}>All</Chip>
-          {INSPO_CATEGORIES.map((c) => <Chip key={c.key} active={cat === c.key} onClick={() => setCat(c.key)}>{c.label}</Chip>)}
+          {INSPO_CATEGORIES.filter((c) => !(profile?.wearsHijab && c.key === "hijabi")).map((c) => <Chip key={c.key} active={cat === c.key} onClick={() => setCat(c.key)}>{c.label}</Chip>)}
         </div>
+      )}
+
+      {view === "feed" && cat === "trending" && (
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="relative mt-5 overflow-hidden rounded-4xl bg-gradient-to-br from-[#0B5E55] via-[#0A6F7A] to-[#1A4FCC] p-6 text-white shadow-lift">
+          <div className="absolute -right-16 -top-16 size-64 rounded-full bg-aqua/30 blur-3xl" aria-hidden />
+          <p className="relative text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-aqua">The 2026 trend edit</p>
+          <h2 className="relative mt-1 font-display text-3xl font-semibold text-white">What&apos;s rising right now</h2>
+          {profile?.wearsHijab && <p className="relative mt-1 text-sm text-white/85">Every trend comes with hijabi versions — styled for you first.</p>}
+          <div className="relative mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {INSPO_CATEGORIES.filter((c) => c.trending).map((c) => (
+              <button key={c.key} type="button" onClick={() => setCat(c.key)} className="rounded-3xl bg-white/10 p-3.5 text-left backdrop-blur transition hover:bg-white/20">
+                <p className="font-display text-xl font-semibold text-white">{c.label}</p>
+                <p className="mt-0.5 text-xs text-white/80">{c.blurb}</p>
+              </button>
+            ))}
+          </div>
+          <p className="relative mt-4 text-[0.7rem] text-white/70">
+            Trend direction from{" "}
+            {TREND_SOURCES.map((s, i) => (
+              <span key={s.url}>{i > 0 && " and "}<a href={s.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">{s.label}</a></span>
+            ))}
+            . Photos are openly licensed.
+          </p>
+        </motion.section>
       )}
 
       <div className="mt-6">
@@ -79,6 +116,16 @@ const HEIGHTS = { short: "aspect-[4/4.2]", medium: "aspect-[4/5]", tall: "aspect
 
 function LookArt({ look, className }: { look: InspoLook; className?: string }) {
   const [a, b, c] = look.palette;
+  const photo = INSPO_IMAGES[look.id];
+  if (photo) {
+    return (
+      <div className={cn("relative overflow-hidden bg-ice-soft", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo.src} alt={look.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/35 via-transparent to-transparent" aria-hidden />
+      </div>
+    );
+  }
   return (
     <div className={cn("relative overflow-hidden", className)} style={{ background: `radial-gradient(120% 90% at 20% 10%, ${b ?? a}55, transparent 60%), radial-gradient(100% 80% at 90% 100%, ${a}44, transparent 60%), linear-gradient(160deg, #FFFFFF, #EEF8F8)` }}>
       <div className="absolute inset-0 grid grid-cols-2 gap-1 p-4">
@@ -95,11 +142,12 @@ function LookArt({ look, className }: { look: InspoLook; className?: string }) {
 function InspoCard({ look, index, saved, onBoard }: { look: InspoLook; index: number; saved: boolean; onBoard: () => void }) {
   const toggle = useToggleInspo();
   const { data: items = [] } = useItems();
+  const { data: profile } = useProfile();
   const router = useRouter();
   const label = INSPO_CATEGORIES.find((c) => c.key === look.category)!;
 
   const recreate = () => {
-    const [best] = generateOutfits(items, { occasion: look.category === "business-chic" ? "work" : look.category === "travel" ? "travel" : "everyday", style: label.style, paletteBias: look.palette }, { count: 1 });
+    const [best] = generateOutfits(items, { occasion: look.category === "business-chic" ? "work" : look.category === "travel" ? "travel" : look.category === "glamoratti" ? "dinner" : "everyday", style: label.style, paletteBias: look.palette, modest: !!look.hijabi || !!profile?.wearsHijab }, { count: 1 });
     if (!best) return toast.error("Add more pieces to recreate this look");
     toast.success(`Recreated from your closet · ${best.score}/100`);
     router.push(`/outfits/builder?items=${best.itemIds.join(",")}&occasion=${best.occasion}`);
@@ -131,12 +179,24 @@ function InspoCard({ look, index, saved, onBoard }: { look: InspoLook; index: nu
         </motion.button>
       </div>
       <div className="px-2.5 pb-2.5 pt-3">
-        <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-emerald-deep">{label.label}</p>
+        <p className="flex items-center gap-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-emerald-deep">
+          {label.trending && <Flame className="size-3 text-royal-deep" aria-label="Trending" />}
+          {label.label}
+          {look.hijabi && look.category !== "hijabi" && <span className="rounded-full bg-aqua/50 px-1.5 py-0.5 text-[0.55rem] tracking-[0.12em] text-emerald-ink">Hijabi</span>}
+        </p>
         <h3 className="font-display text-xl font-semibold leading-tight">{look.title}</h3>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">{look.note}</p>
         <div className="mt-2 flex gap-1" aria-label={`Palette: ${look.palette.map(colorName).join(", ")}`}>
           {look.palette.map((c) => <span key={c} className="size-4 rounded-full ring-1 ring-ink/10" style={{ background: c }} title={colorName(c)} />)}
         </div>
+        {INSPO_IMAGES[look.id] && (
+          <p className="mt-2 truncate text-[0.6rem] text-ink-muted">
+            Photo:{" "}
+            <a href={INSPO_IMAGES[look.id].landing} target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">{INSPO_IMAGES[look.id].creator}</a>
+            {" · "}
+            <a href={INSPO_IMAGES[look.id].licenseUrl} target="_blank" rel="noopener noreferrer license" className="underline hover:text-ink">{INSPO_IMAGES[look.id].license}</a>
+          </p>
+        )}
       </div>
     </motion.article>
   );

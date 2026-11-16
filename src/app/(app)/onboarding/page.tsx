@@ -12,7 +12,7 @@ import { useProfile, useSeedDemo, useUpdateProfile } from "@/lib/hooks/queries";
 import type { StyleType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Welcome", "Name", "Style", "City", "Closet"];
+const STEPS = ["Welcome", "Name", "Hijab", "Style", "City", "Closet"];
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -25,6 +25,7 @@ export default function OnboardingPage() {
   const [styles, setStyles] = useState<StyleType[]>([]);
   const [city, setCity] = useState("");
   const [sample, setSample] = useState(true);
+  const [hijab, setHijab] = useState<boolean | null>(true);
   const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
@@ -39,8 +40,9 @@ export default function OnboardingPage() {
 
   const finish = async () => {
     setFinishing(true);
-    await update.mutateAsync({ displayName: name.trim(), preferredStyles: styles, city: city.trim() || null, onboarded: true });
-    if (sample) await seed.mutateAsync();
+    const finalStyles = hijab && !styles.includes("modest") ? [...styles, "modest" as StyleType] : styles;
+    await update.mutateAsync({ displayName: name.trim(), preferredStyles: finalStyles, city: city.trim() || null, wearsHijab: !!hijab, onboarded: true });
+    if (sample) await seed.mutateAsync({ hijab: !!hijab });
     router.replace("/home");
   };
 
@@ -73,7 +75,7 @@ export default function OnboardingPage() {
                 </motion.div>
                 <p className="eyebrow">Welcome to RR Closet</p>
                 <h1 className="mt-3 text-5xl font-semibold leading-tight sm:text-6xl">Meet your personal <span className="text-lux italic">AI luxury stylist</span></h1>
-                <p className="mx-auto mt-4 max-w-md text-ink-muted">Four quick questions and your closet will start dressing you — beautifully, every single day.</p>
+                <p className="mx-auto mt-4 max-w-md text-ink-muted">Made for hijabi girls who love fashion. A few quick questions and your closet will start dressing you — beautifully, every single day.</p>
               </div>
             )}
             {step === 1 && (
@@ -86,6 +88,42 @@ export default function OnboardingPage() {
             {step === 2 && (
               <div>
                 <p className="eyebrow">Step two</p>
+                <h2 className="mt-2 text-5xl font-semibold">Your hijab, <span className="text-lux italic">your signature</span></h2>
+                <p className="mt-2 text-ink-muted">RR Closet was made for hijabi girls who love fashion. Every trend, every look, every occasion — styled beautifully with your hijab.</p>
+                <div className="relative mt-6 h-44 overflow-hidden rounded-4xl shadow-lift sm:h-56">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/images/inspo/hj-1.jpg" alt="Hijabi woman in a mustard maxi dress" className="h-full w-full object-cover object-[50%_25%]" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
+                  <p className="absolute bottom-4 left-5 font-display text-2xl italic text-white">Hijabi &amp; haute couture.</p>
+                </div>
+                <div className="mt-5 grid gap-3 sm:grid-cols-[1.6fr_1fr]">
+                  {[
+                    { v: true, title: "I wear hijab ✦", body: "Hijab Studio, coordinated hijab colors and drapes, the Hijabi Edit of every trend — all made for you." },
+                    { v: false, title: "I don't wear hijab", body: "Show me looks without a hijab." },
+                  ].map((o) => (
+                    <motion.button
+                      key={String(o.v)}
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => {
+                        setHijab(o.v);
+                        if (o.v && !styles.includes("modest")) setStyles([...styles, "modest"]);
+                        setDir(1);
+                        setStep(3);
+                      }}
+                      aria-pressed={hijab === o.v}
+                      className={cn("rounded-3xl p-5 text-left transition", hijab === o.v ? "bg-ink text-white shadow-lift" : "glass text-ink")}
+                    >
+                      <p className="font-display text-2xl font-semibold">{o.title}</p>
+                      <p className={cn("mt-1 text-sm", hijab === o.v ? "text-white/75" : "text-ink-muted")}>{o.body}</p>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {step === 3 && (
+              <div>
+                <p className="eyebrow">Step three</p>
                 <h2 className="mt-2 text-5xl font-semibold">Your style DNA</h2>
                 <p className="mt-2 text-ink-muted">Choose all that feel like you.</p>
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -112,21 +150,21 @@ export default function OnboardingPage() {
                 </div>
               </div>
             )}
-            {step === 3 && (
+            {step === 4 && (
               <div>
-                <p className="eyebrow">Step three</p>
+                <p className="eyebrow">Step four</p>
                 <h2 className="mt-2 text-5xl font-semibold">Where do you dress?</h2>
                 <p className="mt-2 text-ink-muted">I read the forecast so your layers are always right. Leave blank to use your location.</p>
                 <Input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Dubai, Paris, New York…" className="mt-8 h-16 rounded-3xl text-xl" aria-label="City" />
               </div>
             )}
-            {step === 4 && (
+            {step === 5 && (
               <div>
                 <p className="eyebrow">Final step</p>
                 <h2 className="mt-2 text-5xl font-semibold">Start your closet</h2>
                 <div className="mt-6 grid gap-3">
                   {[
-                    { v: true, title: "Begin with a curated sample closet", body: "39 elegant pieces and 4 looks so you can explore every feature right away. Remove anytime." },
+                    { v: true, title: "Begin with a curated sample closet", body: hijab ? "Around 45 elegant pieces — including hijabs, an abaya and maxi layers — plus ready-made looks. Remove anytime." : "39 elegant pieces and ready-made looks so you can explore every feature right away. Remove anytime." },
                     { v: false, title: "Start from a blank canvas", body: "Photograph and add your own pieces one by one." },
                   ].map((o) => (
                     <button key={String(o.v)} type="button" onClick={() => setSample(o.v)} aria-pressed={sample === o.v} className={cn("rounded-3xl p-5 text-left transition", sample === o.v ? "glass-strong ring-2 ring-emerald" : "glass opacity-80")}>
@@ -144,7 +182,7 @@ export default function OnboardingPage() {
       <div className="flex items-center justify-between gap-3 pb-4">
         <Button variant="ghost" onClick={() => go(-1)} disabled={step === 0}><ArrowLeft /> Back</Button>
         {step < STEPS.length - 1 ? (
-          <Button size="lg" onClick={() => go(1)} disabled={step === 1 && !name.trim()}>Continue <ArrowRight /></Button>
+          <Button size="lg" onClick={() => go(1)} disabled={(step === 1 && !name.trim()) || (step === 2 && hijab === null)}>Continue <ArrowRight /></Button>
         ) : (
           <Button size="lg" onClick={finish}><Sparkles /> Enter my closet</Button>
         )}

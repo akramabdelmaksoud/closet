@@ -32,6 +32,7 @@ const schema = z.object({
     paletteBias: z.array(z.string()).optional(),
     excludeIds: z.array(z.string()).optional(),
     hemisphere: z.enum(["north", "south"]).optional(),
+    modest: z.boolean().optional(),
     weather: z
       .object({
         tempC: z.number(),

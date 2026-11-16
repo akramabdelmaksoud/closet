@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Logo, Orbs } from "@/components/fx/effects";
-import { GarmentArt } from "@/components/garment/garment-art";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -17,21 +16,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </Link>
         <div className="relative z-10 mt-auto">
           <div className="mb-10 grid max-w-md grid-cols-3 gap-3" aria-hidden>
-            {[
-              ["coats", "#C9A27A"],
-              ["blouses", "#14B88F"],
-              ["trousers", "#F1EADB"],
-              ["bags", "#B98B55"],
-              ["heels", "#D9B8A0"],
-              ["necklaces", "#D1AE52"],
-            ].map(([c, col], i) => (
-              <div key={c} className="aspect-square rounded-3xl bg-white/10 p-3 backdrop-blur" style={{ animation: `float ${14 + i * 2}s ease-in-out infinite`, animationDelay: `${-i * 2}s` }}>
-                <GarmentArt category={c} color={col} backdrop={false} />
+            {["hq-hero", "hj-1", "hq-lc", "hq-cc", "hj-3", "hq-pc"].map((k, i) => (
+              <div key={k} className="aspect-[4/5] overflow-hidden rounded-3xl ring-1 ring-white/25" style={{ animation: `float ${16 + i * 2}s ease-in-out infinite`, animationDelay: `${-i * 2}s` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/images/inspo/${k}.jpg`} alt="" className="h-full w-full object-cover object-[50%_25%]" />
               </div>
             ))}
           </div>
-          <p className="font-display text-5xl font-semibold leading-tight text-white">Your wardrobe,<br /><span className="italic text-aqua">intelligently styled.</span></p>
-          <p className="mt-4 max-w-md text-white/75">Catalogue every piece, and let RR AI compose looks scored for color harmony, season, occasion and the weather outside.</p>
+          <p className="font-display text-5xl font-semibold leading-tight text-white">Your hijab,<br /><span className="italic text-aqua">every trend.</span></p>
+          <p className="mt-4 max-w-md text-white/75">The AI luxury stylist made for hijabi girls — your wardrobe, your hijab drawer and looks scored for color, season, occasion and weather.</p>
         </div>
       </aside>
       <main id="main" className="flex flex-col px-5 py-8 sm:px-10">

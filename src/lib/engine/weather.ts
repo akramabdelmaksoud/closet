@@ -37,7 +37,20 @@ export interface LayerAdvice {
 }
 
 /** Translates the forecast into concrete dressing guidance. */
-export function dressingAdvice(w: WeatherSnapshot): LayerAdvice {
+export function dressingAdvice(w: WeatherSnapshot, opts: { hijab?: boolean } = {}): LayerAdvice {
+  const advice = baseAdvice(w);
+  if (opts.hijab) {
+    const t = w.feelsLikeC;
+    advice.accessories.unshift(
+      t >= 24 ? "Breathable chiffon or cotton hijab" : t >= 12 ? "Jersey or modal hijab" : "Wool-blend or thermal-lined hijab",
+    );
+    if (t >= 24) advice.layers.unshift("Loose long sleeves in linen or cotton");
+    if (w.windKph >= 25) advice.accessories.push("Extra pin or underscarf to secure the hijab");
+  }
+  return advice;
+}
+
+function baseAdvice(w: WeatherSnapshot): LayerAdvice {
   const t = w.feelsLikeC;
   const rainy = w.precipitationChance >= 50 || w.precipitationMm > 0.5;
   const snowy = weatherMood(w) === "snow";

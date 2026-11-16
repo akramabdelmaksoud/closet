@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CloudSun, DoorOpen, Gem, LineChart, Palette, ScanLine, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, CalendarDays, CloudSun, Crown, DoorOpen, Gem, LineChart, Palette, ScanLine, Sparkles, Wand2 } from "lucide-react";
 import { CursorGlow, Logo, Orbs, Reveal } from "@/components/fx/effects";
 import { GarmentArt } from "@/components/garment/garment-art";
 import { HeroLook } from "@/components/landing/hero-look";
 import { Button } from "@/components/ui/button";
 
 const FEATURES = [
+  { icon: Crown, title: "Hijab Studio", body: "Hijab of the day, a shade matcher for every piece you own, six drape styles and fabric advice for today's weather." },
   { icon: Sparkles, title: "RR AI Stylist", body: "A private luxury consultant that composes looks from what you already own — for work, dinner, travel or the weekend." },
   { icon: Wand2, title: "Smart Match", body: "Pick a jacket, top or shoes. Get the full outfit, the right bag, jewelry and color coordination instantly." },
   { icon: Palette, title: "Color Harmony Engine", body: "Every look is scored for color harmony, season, occasion, style and weather — with the reasons why." },
@@ -34,13 +35,13 @@ export default function Landing() {
       <main id="main">
         <section className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-12 px-5 pb-16 pt-32 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <p className="eyebrow">Your Personal AI Luxury Stylist</p>
+            <p className="eyebrow">The AI luxury stylist made for hijabi girls</p>
             <h1 className="mt-5 text-6xl font-semibold leading-[0.95] sm:text-7xl lg:text-8xl">
-              Dress like<br />
-              <span className="text-lux italic">you mean it.</span>
+              Your hijab.<br />
+              <span className="text-lux italic">Every trend.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-ink-muted">
-              RR Closet turns your wardrobe into a living, intelligent collection — and gives you a stylist who knows every piece, the forecast and your calendar.
+              Quiet luxury, glam nights, street style, poetcore — every look the fashion world loves, styled beautifully with your hijab. RR Closet knows your wardrobe, your hijab drawer, the forecast and your calendar.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg"><Link href="/signup">Create my closet <ArrowRight /></Link></Button>
@@ -112,7 +113,8 @@ export default function Landing() {
         <section className="mx-auto max-w-3xl px-5 py-24 text-center">
           <Reveal>
             <Gem className="mx-auto size-8 text-emerald-deep" />
-            <h2 className="mt-5 text-5xl font-semibold leading-tight sm:text-6xl">Your most elegant self, <span className="text-lux italic">every morning.</span></h2>
+            <h2 className="mt-5 text-5xl font-semibold leading-tight sm:text-6xl">Modest is your <span className="text-lux italic">signature</span> — not a limit.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-ink-muted">Everything any wardrobe app can do, made first for the girl who wears her hijab with pride.</p>
             <div className="mt-8 flex justify-center gap-3">
               <Button asChild size="lg"><Link href="/signup">Start free <ArrowRight /></Link></Button>
             </div>

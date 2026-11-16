@@ -1,18 +1,19 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ImagePlus, Plus, Sparkles, X } from "lucide-react";
+import { ImagePlus, Plus, Sparkles, Wand2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select, Switch, Textarea } from "@/components/ui/field";
 import { Chip } from "@/components/ui/misc";
 import { AiThinking } from "@/components/fx/effects";
 import { CATEGORY_GROUPS, allCategories, getCategory } from "@/lib/constants/categories";
 import { PATTERNS, SEASONS, STYLE_TYPES } from "@/lib/constants/styles";
 import { colorName, normalizeHex } from "@/lib/engine/color";
 import { analyzeImage, compressImage } from "@/lib/image/analyze";
+import { aiPressAndStyle, studioClean } from "@/lib/image/studio";
 import { getRepo } from "@/lib/data/repo";
 import { useAddCategory, useCategories, useSaveItem } from "@/lib/hooks/queries";
 import { useUi } from "@/lib/store/ui";
@@ -42,7 +43,7 @@ const blank = (): Draft => ({
 });
 
 export function ItemFormDialog() {
-  const { itemDialogOpen, editingItem, closeItemDialog } = useUi();
+  const { itemDialogOpen, editingItem, presetCategory, closeItemDialog } = useUi();
   const [draft, setDraft] = useState<Draft>(blank);
   const [analyzing, setAnalyzing] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -50,6 +51,10 @@ export function ItemFormDialog() {
   const [customOpen, setCustomOpen] = useState(false);
   const [custom, setCustom] = useState<{ label: string; slot: Slot }>({ label: "", slot: "other" });
   const blobs = useRef(new Map<string, Blob>());
+  const originals = useRef(new Map<string, string>());
+  const studioOf = useRef(new Map<string, string>());
+  const [pressing, setPressing] = useState(false);
+  const [studioOn, setStudioOn] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   const save = useSaveItem();
   const addCategory = useAddCategory();
@@ -57,11 +62,17 @@ export function ItemFormDialog() {
 
   useEffect(() => {
     if (itemDialogOpen) {
-      setDraft(editingItem ? { ...editingItem, brand: editingItem.brand ?? "", notes: editingItem.notes ?? "", purchaseDate: editingItem.purchaseDate ?? "" } : blank());
+      setDraft(
+        editingItem
+          ? { ...editingItem, brand: editingItem.brand ?? "", notes: editingItem.notes ?? "", purchaseDate: editingItem.purchaseDate ?? "" }
+          : presetCategory
+            ? { ...blank(), category: presetCategory, group: getCategory(presetCategory).group, styles: presetCategory === "hijabs" || presetCategory === "abayas" ? ["modest"] : [] }
+            : blank(),
+      );
       blobs.current.clear();
       setTagInput("");
     }
-  }, [itemDialogOpen, editingItem]);
+  }, [itemDialogOpen, editingItem, presetCategory]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
@@ -101,18 +112,64 @@ export function ItemFormDialog() {
     }
   }, []);
 
+  /** Press & style a photo: AI edit when available, then on-device studio framing. */
+  const toStudio = async (dataUrl: string): Promise<{ dataUrl: string; blob: Blob; mode: "ai" | "studio" }> => {
+    const hint = getCategory(draft.category).label.replace(/s$/, "").toLowerCase();
+    const ai = await aiPressAndStyle(dataUrl, hint);
+    const cleaned = await studioClean(ai ?? dataUrl);
+    return { dataUrl: cleaned.dataUrl, blob: cleaned.blob, mode: ai ? "ai" : "studio" };
+  };
+
   const addFiles = async (files: FileList | File[]) => {
     const list = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 6);
     if (!list.length) return;
+    const firstBatch = draft.images.length === 0;
     for (const [idx, file] of list.entries()) {
-      const { dataUrl, blob } = await compressImage(file);
-      blobs.current.set(dataUrl, blob);
-      let isFirst = false;
-      setDraft((d) => {
-        isFirst = d.images.length === 0 && idx === 0;
-        return { ...d, images: [...d.images, dataUrl].slice(0, 8) };
-      });
-      if (idx === 0) void runRecognition(dataUrl, isFirst || draft.images.length === 0);
+      const original = await compressImage(file);
+      let finalUrl = original.dataUrl;
+      blobs.current.set(original.dataUrl, original.blob);
+      if (studioOn) {
+        setPressing(true);
+        try {
+          const st = await toStudio(original.dataUrl);
+          blobs.current.set(st.dataUrl, st.blob);
+          originals.current.set(st.dataUrl, original.dataUrl);
+          finalUrl = st.dataUrl;
+          if (idx === 0) toast.success(st.mode === "ai" ? "Pressed & styled by RR AI" : "Studio-cleaned", { description: st.mode === "ai" ? "Wrinkles removed, centered on a studio backdrop." : "Background cleaned, centered and color-balanced." });
+        } catch {
+          // keep the original if cleanup fails
+        } finally {
+          setPressing(false);
+        }
+      }
+      setDraft((d) => ({ ...d, images: [...d.images, finalUrl].slice(0, 8) }));
+      if (idx === 0) void runRecognition(finalUrl, firstBatch);
+    }
+  };
+
+  /** Swap a photo between its studio version and the original. */
+  const toggleStudio = async (i: number) => {
+    const src = draft.images[i];
+    const orig = originals.current.get(src);
+    if (orig) {
+      studioOf.current.set(orig, src);
+      setDraft((d) => ({ ...d, images: d.images.map((x, j) => (j === i ? orig : x)) }));
+      return;
+    }
+    const cached = studioOf.current.get(src);
+    if (cached) {
+      setDraft((d) => ({ ...d, images: d.images.map((x, j) => (j === i ? cached : x)) }));
+      return;
+    }
+    if (!src.startsWith("data:")) return;
+    setPressing(true);
+    try {
+      const st = await toStudio(src);
+      blobs.current.set(st.dataUrl, st.blob);
+      originals.current.set(st.dataUrl, src);
+      setDraft((d) => ({ ...d, images: d.images.map((x, j) => (j === i ? st.dataUrl : x)) }));
+    } finally {
+      setPressing(false);
     }
   };
 
@@ -192,15 +249,22 @@ export function ItemFormDialog() {
                 <span className="text-xs text-ink-muted">JPG, PNG or WebP · up to 6 at once</span>
               </button>
               <AnimatePresence>
-                {analyzing && (
+                {(analyzing || pressing) && (
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-white/70 backdrop-blur-sm">
                     <motion.div className="absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-aqua/50 to-transparent" animate={{ y: ["-20%", "420%"] }} transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }} />
-                    <AiThinking />
+                    <AiThinking messages={pressing ? ["Steaming out wrinkles", "Pressing the fabric", "Centering your piece", "Setting the studio light"] : undefined} />
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
-            <input ref={fileRef} type="file" accept="image/*" multiple capture="environment" className="sr-only" onChange={(e) => e.target.files && addFiles(e.target.files)} aria-label="Upload photos" />
+            <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => e.target.files && addFiles(e.target.files)} aria-label="Upload photos" />
+            <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white/60 px-3.5 py-2.5">
+              <span className="text-xs">
+                <span className="flex items-center gap-1.5 font-semibold text-ink"><Wand2 className="size-3.5 text-emerald-deep" /> Press &amp; style photos</span>
+                <span className="text-ink-muted">Clean backdrop, centered, wrinkle-free</span>
+              </span>
+              <Switch label="Press and style photos" checked={studioOn} onChange={setStudioOn} />
+            </label>
             {draft.images.length > 0 && (
               <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
                 {draft.images.map((src, i) => (
@@ -210,6 +274,11 @@ export function ItemFormDialog() {
                     <button type="button" onClick={() => set("images", draft.images.filter((_, j) => j !== i))} className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-white/90" aria-label={`Remove photo ${i + 1}`}>
                       <X className="size-3" />
                     </button>
+                    {src.startsWith("data:") && (
+                      <button type="button" onClick={() => toggleStudio(i)} disabled={pressing} className="absolute inset-x-0.5 bottom-0.5 rounded-md bg-ink/75 py-0.5 text-[0.55rem] font-semibold text-white" aria-label={originals.current.has(src) ? `Show original photo ${i + 1}` : `Press and style photo ${i + 1}`}>
+                        {originals.current.has(src) ? "Original" : "Studio"}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -350,7 +419,7 @@ export function ItemFormDialog() {
               ) : <span />}
               <div className="flex gap-2">
                 <Button type="button" variant="ghost" onClick={closeItemDialog}>Cancel</Button>
-                <Button type="submit" loading={save.isPending} disabled={analyzing}>
+                <Button type="submit" loading={save.isPending} disabled={analyzing || pressing}>
                   {editingItem ? "Save changes" : "Add to closet"}
                 </Button>
               </div>

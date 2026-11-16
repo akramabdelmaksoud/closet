@@ -97,12 +97,13 @@ export function LuxuryLoader({ label = "Curating", className }: { label?: string
 const THINKING = ["Reading your closet", "Balancing the palette", "Checking the forecast", "Matching the occasion", "Adding finishing touches"];
 
 /** AI thinking animation — morphing gradient blob with cycling status. */
-export function AiThinking({ className, compact }: { className?: string; compact?: boolean }) {
+export function AiThinking({ className, compact, messages = THINKING }: { className?: string; compact?: boolean; messages?: string[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % THINKING.length), 1300);
+    const t = setInterval(() => setI((v) => (v + 1) % messages.length), 1300);
     return () => clearInterval(t);
-  }, []);
+  }, [messages.length]);
+  const THINKING_TEXT = messages;
   return (
     <div className={cn("flex items-center gap-3", className)} role="status" aria-live="polite">
       <div className="relative size-9">
@@ -118,7 +119,7 @@ export function AiThinking({ className, compact }: { className?: string; compact
       </div>
       {!compact && (
         <motion.span key={i} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-sm font-medium text-ink-soft">
-          {THINKING[i]}
+          {THINKING_TEXT[i % THINKING_TEXT.length]}
           <span className="inline-flex w-5">
             <motion.span animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.2 }}>…</motion.span>
           </span>

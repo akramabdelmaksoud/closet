@@ -133,13 +133,28 @@ export default function ProfilePage() {
               </Select>
             </Row>
             <Row label="Notifications"><Switch label="Notifications" checked={settings.notifications} onChange={(v) => updateSettings.mutate({ notifications: v })} /></Row>
+            <div className="rounded-3xl bg-white/60 p-4">
+              <Row label="Hijab styling">
+                <Switch
+                  label="Hijab styling"
+                  checked={!!profile.wearsHijab}
+                  onChange={(v) =>
+                    updateProfile.mutate(
+                      { wearsHijab: v, ...(v && !profile.preferredStyles.includes("modest") ? { preferredStyles: [...profile.preferredStyles, "modest"] } : {}) },
+                      { onSuccess: () => toast.success(v ? "Hijab styling on" : "Hijab styling off", { description: v ? "Looks, inspiration and your stylist now default to hijab-friendly styling." : "Showing the full range of styles." }) },
+                    )
+                  }
+                />
+              </Row>
+              <p className="mt-1.5 text-xs text-ink-muted">Hijab-friendly looks and the Hijabi Edit come first. You can still switch to “All styles” anywhere.</p>
+            </div>
           </div>
         </Card>
 
         <Card className="lg:col-span-2">
           <h2 className="text-2xl font-semibold">Your data</h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" loading={seed.isPending} onClick={() => seed.mutate(undefined, { onSuccess: () => toast.success("Sample closet added", { description: "39 curated pieces and 4 looks." }) })}>
+            <Button variant="outline" loading={seed.isPending} onClick={() => seed.mutate(undefined, { onSuccess: () => toast.success("Sample closet added", { description: "Curated pieces and ready-made looks were added." }) })}>
               <Sparkles /> Add sample closet
             </Button>
             <Button

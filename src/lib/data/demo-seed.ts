@@ -1,6 +1,7 @@
 import type { CategoryGroup, ClothingItem, Outfit, OutfitSchedule, Pattern, Season, StyleType } from "@/lib/types";
 import { getCategory } from "@/lib/constants/categories";
 import { todayISO, uid } from "@/lib/utils";
+import { CLOSET_IMAGES } from "./image-manifest";
 
 type SeedItem = {
   key: string;
@@ -74,20 +75,48 @@ const SEED: SeedItem[] = [
   { key: "perfume", name: "Neroli & Fig Eau de Parfum", category: "perfumes", color: "#DFF8FF", seasons: ["all"], styles: ["quiet-luxury", "elegant"], brand: "Maison Lune", price: 195, wears: 70, lastWornDaysAgo: 1, ageDays: 500 },
 ];
 
-const SEED_OUTFITS: { name: string; keys: string[]; occasion: Outfit["occasion"]; style: StyleType; score: number; favorite?: boolean }[] = [
+/** Added when hijab styling is on. */
+const HIJAB_SEED: SeedItem[] = [
+  { key: "hijab-silk", name: "Caramel Satin Hijab", category: "hijabs", color: "#B07A48", seasons: ["all"], styles: ["modest", "quiet-luxury", "elegant"], brand: "Maison Lune", price: 65, wears: 34, lastWornDaysAgo: 2, ageDays: 400, tags: ["satin"], favorite: true },
+  { key: "hijab-chiffon", name: "Sage Satin Hijab", category: "hijabs", color: "#8FA89A", seasons: ["spring", "summer", "autumn"], styles: ["modest", "chic"], brand: "Veridian", price: 55, wears: 18, lastWornDaysAgo: 6, ageDays: 260, tags: ["satin"] },
+  { key: "hijab-jersey", name: "Black Jersey Hijab", category: "hijabs", color: "#141414", seasons: ["all"], styles: ["modest", "minimalist", "business"], brand: "Sable & Co", price: 35, wears: 51, lastWornDaysAgo: 1, ageDays: 650, tags: ["jersey", "everyday"] },
+  { key: "hijab-modal", name: "Ivory Chiffon Hijab", category: "hijabs", color: "#F4F0E8", seasons: ["all"], styles: ["modest", "elegant"], brand: "Maison Lune", price: 45, wears: 12, lastWornDaysAgo: 15, ageDays: 300, tags: ["chiffon", "evening"] },
+  { key: "abaya", name: "Black Open Abaya", category: "abayas", color: "#151515", seasons: ["all"], styles: ["modest", "elegant", "minimalist"], brand: "Atelier Nord", price: 240, wears: 20, lastWornDaysAgo: 9, ageDays: 500, tags: ["maxi", "long sleeve"], favorite: true },
+  { key: "maxi-skirt", name: "Charcoal Print Maxi Skirt", category: "skirts", color: "#34343A", pattern: "printed", seasons: ["all"], styles: ["modest", "chic"], brand: "Côte Studio", price: 120, wears: 14, lastWornDaysAgo: 12, ageDays: 280, tags: ["maxi"] },
+  { key: "maxi-dress", name: "Midnight Maxi Dress", category: "dresses", color: "#22345A", seasons: ["autumn", "winter", "spring"], styles: ["modest", "elegant"], brand: "Veridian", price: 280, wears: 6, lastWornDaysAgo: 40, ageDays: 210, tags: ["maxi", "long sleeve"] },
+  { key: "long-cardigan", name: "Cocoa Longline Cardigan", category: "cardigans", color: "#7B5136", pattern: "textured", seasons: ["autumn", "winter", "spring"], styles: ["modest", "casual", "old-money"], brand: "Highland Loom", price: 160, wears: 22, lastWornDaysAgo: 4, ageDays: 360, tags: ["long", "knit"] },
+];
+
+const HIJAB_OUTFITS: { name: string; keys: string[]; occasion: Outfit["occasion"]; style: StyleType; score: number; favorite?: boolean }[] = [
+  { name: "Caramel Boardroom", keys: ["hijab-silk", "blazer", "silk-shirt", "cream-trousers", "loafers", "tote", "watch"], occasion: "work", style: "modest", score: 96, favorite: true },
+  { name: "Midnight Supper", keys: ["hijab-modal", "maxi-dress", "pumps", "clutch", "pearls"], occasion: "dinner", style: "modest", score: 95 },
+  { name: "Weekend in Cocoa", keys: ["hijab-jersey", "long-cardigan", "breton", "maxi-skirt", "white-sneakers", "tote"], occasion: "weekend", style: "modest", score: 93 },
+];
+
+const SEED_OUTFITS:{ name: string; keys: string[]; occasion: Outfit["occasion"]; style: StyleType; score: number; favorite?: boolean }[] = [
   { name: "Boardroom Poise", keys: ["blazer", "poplin", "trousers", "loafers", "tote", "watch", "pearls"], occasion: "work", style: "old-money", score: 96, favorite: true },
   { name: "Sunday Market", keys: ["breton", "dark-jeans", "white-sneakers", "tote", "sunnies"], occasion: "weekend", style: "chic", score: 93 },
   { name: "Candlelit Soirée", keys: ["lbd", "pumps", "clutch", "chain", "perfume"], occasion: "dinner", style: "elegant", score: 97, favorite: true },
   { name: "Quiet Autumn", keys: ["trench", "cashmere", "cream-trousers", "boots", "tote", "watch"], occasion: "everyday", style: "quiet-luxury", score: 95 },
 ];
 
+/** Photo for a sample piece by its name — used to upgrade closets seeded before photos existed. */
+export const SEED_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries(
+  [...SEED, ...HIJAB_SEED].filter((s) => CLOSET_IMAGES[s.key]).map((s) => [s.name, CLOSET_IMAGES[s.key].src]),
+);
+
+export function withSeedImage<T extends { name: string; images: string[] }>(item: T): T {
+  if (item.images.length || !SEED_IMAGE_BY_NAME[item.name]) return item;
+  return { ...item, images: [SEED_IMAGE_BY_NAME[item.name]] };
+}
+
 function daysAgo(n: number) {
   return new Date(Date.now() - n * 86_400_000).toISOString();
 }
 
-export function buildDemoCloset() {
+export function buildDemoCloset(opts: { hijab?: boolean } = {}) {
   const ids = new Map<string, string>();
-  const items: ClothingItem[] = SEED.map((s) => {
+  const items: ClothingItem[] = (opts.hijab ? [...HIJAB_SEED, ...SEED] : SEED).map((s) => {
     const id = uid();
     ids.set(s.key, id);
     const group: CategoryGroup = getCategory(s.category).group;
@@ -96,7 +125,7 @@ export function buildDemoCloset() {
       name: s.name,
       group,
       category: s.category,
-      images: [],
+      images: CLOSET_IMAGES[s.key] ? [CLOSET_IMAGES[s.key].src] : [],
       colors: [s.color, ...(s.colors ?? [])],
       primaryColor: s.color,
       pattern: s.pattern ?? "solid",
@@ -115,7 +144,7 @@ export function buildDemoCloset() {
     };
   });
   const now = new Date().toISOString();
-  const outfits: Outfit[] = SEED_OUTFITS.map((o, i) => ({
+  const outfits: Outfit[] = (opts.hijab ? HIJAB_OUTFITS : SEED_OUTFITS).map((o, i) => ({
     id: uid(),
     name: o.name,
     itemIds: o.keys.map((k) => ids.get(k)!).filter(Boolean),
@@ -131,7 +160,7 @@ export function buildDemoCloset() {
   const inThree = new Date(Date.now() + 3 * 86_400_000);
   const schedules: OutfitSchedule[] = [
     { id: uid(), outfitId: outfits[0].id, date: todayISO(tomorrow), note: "Client presentation" },
-    { id: uid(), outfitId: outfits[2].id, date: todayISO(inThree), note: "Anniversary dinner" },
+    { id: uid(), outfitId: outfits[opts.hijab ? 1 : 2].id, date: todayISO(inThree), note: "Anniversary dinner" },
   ];
   return { items, outfits, schedules };
 }

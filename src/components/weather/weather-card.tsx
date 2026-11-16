@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, Droplets, Footprints, Gem, Layers, Moon, Sun, Wind } from "lucide-react";
 import { Skeleton } from "@/components/ui/misc";
 import { dressingAdvice, weatherMood, type WeatherMood } from "@/lib/engine/weather";
-import { useSettings, useWeather } from "@/lib/hooks/queries";
+import { useProfile, useSettings, useWeather } from "@/lib/hooks/queries";
 import { formatTemp } from "@/lib/utils";
 
 const ICON: Record<WeatherMood, typeof Sun> = { sun: Sun, cloud: Cloud, rain: CloudRain, snow: CloudSnow, storm: CloudLightning, fog: CloudFog, night: Moon };
@@ -12,6 +12,7 @@ const ICON: Record<WeatherMood, typeof Sun> = { sun: Sun, cloud: Cloud, rain: Cl
 export function WeatherCard() {
   const { data: w, isLoading, isError } = useWeather();
   const { data: settings } = useSettings();
+  const { data: profile } = useProfile();
   const unit = settings?.temperatureUnit ?? "c";
 
   if (isLoading) return <Skeleton className="h-[360px] rounded-4xl" />;
@@ -25,7 +26,7 @@ export function WeatherCard() {
   }
   const mood = weatherMood(w);
   const Icon = ICON[mood];
-  const advice = dressingAdvice(w);
+  const advice = dressingAdvice(w, { hijab: !!profile?.wearsHijab });
 
   return (
     <div className="relative overflow-hidden rounded-4xl bg-gradient-to-br from-[#0B5E55] via-[#0A6F7A] to-[#1A4FCC] p-6 text-white shadow-lift">

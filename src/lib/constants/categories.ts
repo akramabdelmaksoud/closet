@@ -24,6 +24,7 @@ export const CATEGORIES: CategoryDef[] = [
   { slug: "jackets", label: "Jackets", group: "outerwear", slot: "outer", formality: 3, warmth: 3 },
   { slug: "coats", label: "Coats", group: "outerwear", slot: "outer", formality: 4, warmth: 5 },
   { slug: "cardigans", label: "Cardigans", group: "outerwear", slot: "outer", formality: 3, warmth: 2 },
+  { slug: "abayas", label: "Abayas", group: "outerwear", slot: "outer", formality: 4, warmth: 2 },
 
   { slug: "jeans", label: "Jeans", group: "bottoms", slot: "bottom", formality: 2, warmth: 2 },
   { slug: "trousers", label: "Trousers", group: "bottoms", slot: "bottom", formality: 4, warmth: 2 },
@@ -39,6 +40,7 @@ export const CATEGORIES: CategoryDef[] = [
   { slug: "flats", label: "Flats", group: "shoes", slot: "shoes", formality: 3, warmth: 0 },
   { slug: "sandals", label: "Sandals", group: "shoes", slot: "shoes", formality: 2, warmth: 0 },
 
+  { slug: "hijabs", label: "Hijabs", group: "accessories", slot: "hijab", formality: 3, warmth: 1 },
   { slug: "bags", label: "Bags", group: "accessories", slot: "bag", formality: 3, warmth: 0 },
   { slug: "watches", label: "Watches", group: "accessories", slot: "watch", formality: 4, warmth: 0 },
   { slug: "jewelry", label: "Jewelry", group: "accessories", slot: "jewelry", formality: 4, warmth: 0 },
@@ -91,6 +93,7 @@ export function categoriesForGroup(group: CategoryGroup): CategoryDef[] {
 }
 
 export const SLOT_LABELS: Record<Slot, string> = {
+  hijab: "Hijab",
   outer: "Outerwear",
   top: "Top",
   bottom: "Bottom",
@@ -108,6 +111,7 @@ export const SLOT_LABELS: Record<Slot, string> = {
 
 /** Order used when laying out an outfit, head to toe. */
 export const SLOT_ORDER: Slot[] = [
+  "hijab",
   "outer",
   "top",
   "dress",

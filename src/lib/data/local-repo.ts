@@ -15,7 +15,7 @@ import type {
   Settings,
 } from "@/lib/types";
 import { encodeShare, uid } from "@/lib/utils";
-import { buildDemoCloset } from "./demo-seed";
+import { buildDemoCloset, withSeedImage } from "./demo-seed";
 import { buildSharePayload, type RecommendationLog, type Repo } from "./repo";
 
 interface LocalDb {
@@ -41,6 +41,7 @@ const initial = (): LocalDb => ({
     city: null,
     currency: "USD",
     onboarded: false,
+    wearsHijab: true,
   },
   settings: { temperatureUnit: "c", reduceMotion: false, notifications: true, hemisphere: "north" },
   categories: [],
@@ -116,7 +117,7 @@ export function createLocalRepo(): Repo {
     async listCategories() { await ready(); return db().categories; },
     async addCategory(def) { await ready(); patch((s) => ({ categories: [...s.categories.filter((c) => c.slug !== def.slug), def] })); return def; },
 
-    async listItems() { await ready(); return db().items; },
+    async listItems() { await ready(); return db().items.map(withSeedImage); },
     async saveItem(item) {
       await ready();
       const saved = { ...item, updatedAt: new Date().toISOString() };
@@ -190,9 +191,9 @@ export function createLocalRepo(): Repo {
       await ready();
       patch((s) => ({ recommendations: [{ ...rec, id: uid(), createdAt: new Date().toISOString() }, ...s.recommendations].slice(0, 100) }));
     },
-    async seedDemo() {
+    async seedDemo(opts) {
       await ready();
-      const { items, outfits, schedules } = buildDemoCloset();
+      const { items, outfits, schedules } = buildDemoCloset({ hijab: opts?.hijab ?? !!db().profile.wearsHijab });
       patch((s) => ({ items: [...items, ...s.items], outfits: [...outfits, ...s.outfits], schedules: [...schedules, ...s.schedules] }));
     },
     async resetAll() {

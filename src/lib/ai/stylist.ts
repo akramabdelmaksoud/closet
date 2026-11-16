@@ -14,6 +14,7 @@ export const chatRequestSchema = z.object({
     .max(30),
   context: z.object({
     name: z.string().max(80).optional(),
+    hijab: z.boolean().default(false),
     intent: z.string().max(40),
     occasion: z.string().max(40).optional(),
     style: z.string().max(60).optional(),
@@ -64,6 +65,20 @@ export function systemPrompt(ctx: StylistContext) {
     "occasion, weather), and add one expert styling tip (tuck, roll, layer, jewelry placement, fragrance).",
     "If something is missing, suggest one investment piece tastefully. Never invent prices or brands.",
     "Address the client by first name occasionally. No emojis except a single ✦ at most.",
+    "Current trend awareness (2026, per Pinterest Predicts and AW26 street style): khaki as the new neutral,",
+    "icy 'cool blue', poetcore (chunky knits, worn blazers, aged leather satchels), 'Glamoratti' 80s-luxury",
+    "maximalism, lace details, oversized suede and a single electric-blue accent. Mention a trend only when",
+    "the client's own pieces can genuinely express it.",
+    ...(ctx.hijab
+      ? [
+          "IMPORTANT: The client wears hijab. Always style modestly and hijab-first: loose silhouettes, long sleeves,",
+          "full-length or maxi hems, layering (cardigans, blazers, abayas over shorter pieces). Recommend a hijab color",
+          "and fabric that flatters the outfit (tonal or a neutral that frames the face; satin/chiffon for evening,",
+          "jersey/modal for day, lightweight cotton or chiffon in heat, wool-blend in cold) and a drape style",
+          "(classic wrap, loose drape, turban-style for casual). Never suggest sleeveless, cropped, mini or sheer",
+          "pieces without a covering layer. Treat this with warmth and respect.",
+        ]
+      : []),
     "",
     `Client context (JSON): ${JSON.stringify(ctx)}`,
   ].join("\n");
@@ -126,8 +141,15 @@ export function composeFallback(ctx: StylistContext, lastUser: string): string {
         "A spritz of fragrance on the wrists and nape completes the ritual.",
         "Drape the outer layer over the shoulders for evening — effortless polish.",
       ];
+      const hijabTips = [
+        "Drape the hijab loosely at the shoulders so it frames the face and softens the tailoring.",
+        "Pin the hijab at the side and let one end fall over the shoulder — polished and effortless.",
+        "Tone the hijab with your bag or shoes so the whole look reads as one intentional palette.",
+        "For evening, switch to satin or chiffon and add a single statement earring peeking at the drape.",
+        "Tuck the hijab neatly into the collar of the outer layer for a clean, elongated line.",
+      ];
       const missing = o.missing.length ? `\n\nTo perfect it: ${o.missing.join(", ").toLowerCase()}.` : "";
-      return `${opener}\n${pieces}\n\n**${o.score}/100** — ${why}.\n\n*Styling note:* ${pick(tips, seed)}${missing}`;
+      return `${opener}\n${pieces}\n\n**${o.score}/100** — ${why}.\n\n*Styling note:* ${pick(ctx.hijab ? hijabTips : tips, seed)}${missing}`;
     }
   }
 

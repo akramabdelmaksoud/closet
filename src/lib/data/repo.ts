@@ -68,7 +68,7 @@ export interface Repo {
   markNotificationsRead(): Promise<void>;
 
   logRecommendation(rec: RecommendationLog): Promise<void>;
-  seedDemo(): Promise<void>;
+  seedDemo(opts?: { hijab?: boolean }): Promise<void>;
   resetAll(): Promise<void>;
 }
 

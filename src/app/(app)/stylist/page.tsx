@@ -84,6 +84,14 @@ const SUGGESTIONS = [
   "Pack a chic travel look",
 ];
 
+const HIJAB_SUGGESTIONS = [
+  "Which hijab goes with my navy blazer?",
+  "Style me for a wedding — elegant and modest",
+  "A quiet-luxury work look with my caramel hijab",
+  "Make poetcore work with my hijab",
+  "What essentials am I missing?",
+];
+
 function ChatPanel({ items }: { items: ClothingItem[] }) {
   const { data: history = [] } = useChat();
   const addChat = useAddChat();
@@ -110,7 +118,7 @@ function ChatPanel({ items }: { items: ClothingItem[] }) {
     const occasion: Occasion = parsed.occasion ?? (parsed.intent === "packing" ? "travel" : "everyday");
     let outfit: GeneratedOutfit | null = null;
     if (["outfit", "smart-match", "weather", "packing"].includes(parsed.intent)) {
-      const ctx = { occasion, style: parsed.style ?? null, preferredStyles: profile?.preferredStyles, weather, hemisphere: settings?.hemisphere };
+      const ctx = { occasion, style: parsed.style ?? null, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, weather, hemisphere: settings?.hemisphere };
       [outfit] = parsed.anchor ? smartMatch(items, parsed.anchor.id, ctx, 1) : generateOutfits(items, ctx, { count: 1, variety: 0.35 });
       outfit = outfit ?? null;
       if (outfit) void logRecommendation({ kind: "chat", context: { occasion, style: parsed.style }, itemIds: outfit.itemIds, score: outfit.score, reasons: outfit.reasons });
@@ -121,6 +129,7 @@ function ChatPanel({ items }: { items: ClothingItem[] }) {
 
     const context = {
       name: profile?.displayName || undefined,
+      hijab: !!profile?.wearsHijab,
       intent: parsed.intent,
       occasion,
       style: parsed.style ? STYLE_LABEL[parsed.style] : undefined,
@@ -203,7 +212,7 @@ function ChatPanel({ items }: { items: ClothingItem[] }) {
 
       <div className="border-t border-ink/5 p-3 sm:p-4">
         <div className="mb-3 flex gap-2 overflow-x-auto scrollbar-none">
-          {SUGGESTIONS.map((s) => (
+          {(profile?.wearsHijab ? HIJAB_SUGGESTIONS : SUGGESTIONS).map((s) => (
             <Chip key={s} onClick={() => send(s)} disabled={thinking || !!streaming}>{s}</Chip>
           ))}
         </div>
@@ -252,7 +261,24 @@ function Bubble({ message, items, streaming }: { message: ChatMessage; items: Cl
   );
 }
 
-const ANCHOR_SLOTS = ["outer", "top", "shoes", "bottom", "dress", "bag"];
+const ANCHOR_SLOTS = ["outer", "top", "shoes", "bottom", "dress", "bag", "hijab"];
+
+/** Defaults to the profile's hijab setting but can be flipped per session to see every style. */
+function useModestToggle(): [boolean, (v: boolean) => void] {
+  const { data: profile } = useProfile();
+  const [override, setOverride] = useState<boolean | null>(null);
+  return [override ?? !!profile?.wearsHijab, setOverride];
+}
+
+function ModestToggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <span className="eyebrow">Styling</span>
+      <Chip active={value} onClick={() => onChange(true)}>Hijab-friendly</Chip>
+      <Chip active={!value} onClick={() => onChange(false)}>All styles</Chip>
+    </div>
+  );
+}
 
 function SmartMatchPanel({ items, initialAnchor }: { items: ClothingItem[]; initialAnchor: string | null }) {
   const { data: profile } = useProfile();
@@ -263,18 +289,19 @@ function SmartMatchPanel({ items, initialAnchor }: { items: ClothingItem[]; init
   const [occasion, setOccasion] = useState<Occasion>("everyday");
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<GeneratedOutfit[]>([]);
+  const [modest, setModest] = useModestToggle();
 
   useEffect(() => {
     if (!anchor) return;
     setBusy(true);
     const t = setTimeout(() => {
-      const r = smartMatch(items, anchor, { occasion, preferredStyles: profile?.preferredStyles, weather, hemisphere: settings?.hemisphere }, 3);
+      const r = smartMatch(items, anchor, { occasion, preferredStyles: profile?.preferredStyles, modest, weather, hemisphere: settings?.hemisphere }, 3);
       setResults(r);
       setBusy(false);
       if (r[0]) void logRecommendation({ kind: "smart-match", context: { anchor, occasion }, itemIds: r[0].itemIds, score: r[0].score, reasons: r[0].reasons });
     }, 700);
     return () => clearTimeout(t);
-  }, [anchor, occasion, items, profile?.preferredStyles, weather, settings?.hemisphere]);
+  }, [anchor, occasion, items, profile?.preferredStyles, modest, weather, settings?.hemisphere]);
 
   return (
     <div className="space-y-6">
@@ -292,6 +319,7 @@ function SmartMatchPanel({ items, initialAnchor }: { items: ClothingItem[]; init
         <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-none">
           {OCCASIONS.map((o) => <Chip key={o.key} active={occasion === o.key} onClick={() => setOccasion(o.key)}>{o.label}</Chip>)}
         </div>
+        <ModestToggle value={modest} onChange={setModest} />
       </div>
       {!anchor ? (
         <EmptyState icon={<Target className="size-7" />} title="Select a piece to begin" body="RR AI will build the full outfit around it — accessories, matching bag, jewelry and color coordination." />
@@ -314,16 +342,17 @@ function LooksStudio({ items }: { items: ClothingItem[] }) {
   const [style, setStyle] = useState<StyleType | null>(null);
   const [seed, setSeed] = useState(0);
   const [busy, setBusy] = useState(true);
+  const [modest, setModest] = useModestToggle();
   const results = useMemo(
-    () => generateOutfits(items, { occasion, style, preferredStyles: profile?.preferredStyles, weather, hemisphere: settings?.hemisphere }, { count: 4, variety: seed ? 0.8 : 0 }),
+    () => generateOutfits(items, { occasion, style, preferredStyles: profile?.preferredStyles, modest, weather, hemisphere: settings?.hemisphere }, { count: 4, variety: seed ? 0.8 : 0 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, occasion, style, seed, profile?.preferredStyles, weather, settings?.hemisphere],
+    [items, occasion, style, seed, modest, profile?.preferredStyles, weather, settings?.hemisphere],
   );
   useEffect(() => {
     setBusy(true);
     const t = setTimeout(() => setBusy(false), 650);
     return () => clearTimeout(t);
-  }, [occasion, style, seed]);
+  }, [occasion, style, seed, modest]);
 
   return (
     <div className="space-y-6">
@@ -337,6 +366,7 @@ function LooksStudio({ items }: { items: ClothingItem[] }) {
           <Chip active={!style} onClick={() => setStyle(null)}>My style</Chip>
           {STYLE_TYPES.map((s) => <Chip key={s.key} active={style === s.key} onClick={() => setStyle(s.key)} title={s.description}>{s.label}</Chip>)}
         </div>
+        <ModestToggle value={modest} onChange={setModest} />
         <Button className="mt-5" onClick={() => setSeed((s) => s + 1)}><Sparkles /> Generate new looks</Button>
       </div>
       {busy ? (

@@ -16,6 +16,7 @@ import { costPerWear } from "@/lib/engine/analytics";
 import { colorName } from "@/lib/engine/color";
 import { useDeleteItem, useItem, useLogWear, useOutfits, useProfile, useSaveItem } from "@/lib/hooks/queries";
 import { useUi } from "@/lib/store/ui";
+import { creditFor } from "@/lib/data/image-manifest";
 import { cn, formatCurrency, relativeDays } from "@/lib/utils";
 
 export default function ItemDetailPage() {
@@ -52,6 +53,14 @@ export default function ItemDetailPage() {
               </motion.div>
             </AnimatePresence>
           </div>
+          {creditFor(item.images[active]) && (
+            <p className="mt-2 px-2 text-[0.65rem] text-ink-muted">
+              Sample photo:{" "}
+              <a href={creditFor(item.images[active])!.landing} target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">{creditFor(item.images[active])!.creator}</a>
+              {" · "}
+              <a href={creditFor(item.images[active])!.licenseUrl} target="_blank" rel="noopener noreferrer license" className="underline hover:text-ink">{creditFor(item.images[active])!.license}</a>
+            </p>
+          )}
           {item.images.length > 1 && (
             <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
               {item.images.map((src, i) => (

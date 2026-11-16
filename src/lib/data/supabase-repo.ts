@@ -14,7 +14,7 @@ import type {
   Settings,
 } from "@/lib/types";
 import { uid } from "@/lib/utils";
-import { buildDemoCloset } from "./demo-seed";
+import { buildDemoCloset, withSeedImage } from "./demo-seed";
 import type { Repo } from "./repo";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -117,6 +117,8 @@ export function createSupabaseRepo(): Repo {
         longitude: r?.longitude ?? null,
         currency: r?.currency ?? "USD",
         onboarded: r?.onboarded ?? false,
+        // Hijab-first: on unless the user has explicitly turned it off.
+        wearsHijab: auth.user?.user_metadata?.wears_hijab !== false,
         email: auth.user?.email ?? null,
       } satisfies Profile;
     },
@@ -132,6 +134,11 @@ export function createSupabaseRepo(): Repo {
       if (p.currency !== undefined) row.currency = p.currency;
       if (p.onboarded !== undefined) row.onboarded = p.onboarded;
       must(await sb.from("profiles").upsert(row));
+      // Stored on the auth user so no schema change is required.
+      if (p.wearsHijab !== undefined) {
+        const { error } = await sb.auth.updateUser({ data: { wears_hijab: p.wearsHijab } });
+        if (error) throw new Error(error.message);
+      }
       return repo.getProfile();
     },
     async getSettings() {
@@ -169,7 +176,7 @@ export function createSupabaseRepo(): Repo {
     async listItems() {
       await userId();
       const rows = must(await sb.from("clothes").select("*").order("created_at", { ascending: false })) as Row[];
-      return rows.map(toItem);
+      return rows.map(toItem).map(withSeedImage);
     },
     async saveItem(item) {
       const id = await userId();
@@ -299,8 +306,9 @@ export function createSupabaseRepo(): Repo {
       const id = await userId();
       await sb.from("ai_recommendations").insert({ user_id: id, kind: rec.kind, context: rec.context, item_ids: rec.itemIds, score: rec.score, reasons: rec.reasons });
     },
-    async seedDemo() {
-      const { items, outfits, schedules } = buildDemoCloset();
+    async seedDemo(opts) {
+      const hijab = opts?.hijab ?? !!(await repo.getProfile()).wearsHijab;
+      const { items, outfits, schedules } = buildDemoCloset({ hijab });
       const id = await userId();
       must(await sb.from("clothes").insert(items.map((i) => fromItem(i, id))));
       for (const o of outfits) await repo.saveOutfit(o);

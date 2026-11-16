@@ -124,7 +124,7 @@ function DayDialog({ date, onClose }: { date: string | null; onClose: () => void
   const generate = async () => {
     if (!date) return;
     const d = new Date(`${date}T12:00`);
-    const [best] = generateOutfits(items, { occasion, preferredStyles: profile?.preferredStyles, date: d, hemisphere: settings?.hemisphere }, { count: 1, variety: 0.5 });
+    const [best] = generateOutfits(items, { occasion, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, date: d, hemisphere: settings?.hemisphere }, { count: 1, variety: 0.5 });
     if (!best) return toast.error("Add more pieces to generate a look");
     const now = new Date().toISOString();
     const id = uid();

@@ -38,6 +38,7 @@ const SHAPES: Record<string, string> = {
   sunglasses: "M8 46 L46 46 C46 64 40 72 28 72 C14 72 8 62 8 46 Z M54 46 L92 46 C92 62 86 72 72 72 C60 72 54 64 54 46 Z M44 48 L56 48 L56 52 L44 52 Z",
   perfume: "M42 14 L58 14 L58 30 L42 30 Z M24 36 L76 36 C80 36 82 40 82 44 L82 104 C82 108 78 112 74 112 L26 112 C22 112 18 108 18 104 L18 44 C18 40 20 36 24 36 Z",
   socks: "M34 10 L62 10 L62 70 L84 84 C90 90 86 104 76 102 L40 90 C34 88 32 82 34 76 Z",
+  hijab: "M50 8 C30 8 20 24 20 44 C20 60 24 72 18 92 C30 104 70 104 82 92 C76 72 80 60 80 44 C80 24 70 8 50 8 Z M50 26 C40 26 34 36 34 48 C34 62 40 70 50 70 C60 70 66 62 66 48 C66 36 60 26 50 26 Z",
   generic: "M24 20 L76 20 L84 104 L16 104 Z",
 };
 
@@ -51,6 +52,8 @@ const CATEGORY_SHAPE: Record<string, keyof typeof SHAPES> = {
   blazers: "blazer",
   jackets: "blazer",
   coats: "coat",
+  abayas: "coat",
+  hijabs: "hijab",
   cardigans: "knit",
   jeans: "pants",
   trousers: "pants",
