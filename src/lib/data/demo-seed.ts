@@ -1,0 +1,137 @@
+import type { CategoryGroup, ClothingItem, Outfit, OutfitSchedule, Pattern, Season, StyleType } from "@/lib/types";
+import { getCategory } from "@/lib/constants/categories";
+import { todayISO, uid } from "@/lib/utils";
+
+type SeedItem = {
+  key: string;
+  name: string;
+  category: string;
+  color: string;
+  colors?: string[];
+  pattern?: Pattern;
+  seasons: Season[];
+  styles: StyleType[];
+  brand: string;
+  price: number;
+  wears: number;
+  lastWornDaysAgo?: number;
+  ageDays: number;
+  tags?: string[];
+  favorite?: boolean;
+  notes?: string;
+};
+
+const SEED: SeedItem[] = [
+  // Tops
+  { key: "silk-shirt", name: "Ivory Silk Shirt", category: "shirts", color: "#F6F1E4", seasons: ["all"], styles: ["quiet-luxury", "elegant"], brand: "Maison Lune", price: 290, wears: 24, lastWornDaysAgo: 3, ageDays: 400, tags: ["silk", "work"], favorite: true },
+  { key: "poplin", name: "Crisp White Poplin Shirt", category: "shirts", color: "#FAFAFA", seasons: ["all"], styles: ["minimalist", "old-money", "business"], brand: "Atelier Nord", price: 140, wears: 31, lastWornDaysAgo: 6, ageDays: 620, tags: ["cotton"] },
+  { key: "breton", name: "Breton Stripe Tee", category: "t-shirts", color: "#F4F2EC", colors: ["#1C2A4A"], pattern: "striped", seasons: ["spring", "summer", "autumn"], styles: ["chic", "casual"], brand: "Côte Studio", price: 85, wears: 18, lastWornDaysAgo: 12, ageDays: 300, tags: ["cotton", "french"] },
+  { key: "black-tee", name: "Essential Black Tee", category: "t-shirts", color: "#141414", seasons: ["all"], styles: ["minimalist", "casual", "streetwear"], brand: "Sable & Co", price: 45, wears: 42, lastWornDaysAgo: 2, ageDays: 700 },
+  { key: "emerald-blouse", name: "Emerald Satin Blouse", category: "blouses", color: "#14B88F", seasons: ["spring", "autumn", "winter"], styles: ["elegant", "contemporary-luxury"], brand: "Veridian", price: 220, wears: 7, lastWornDaysAgo: 20, ageDays: 150, tags: ["satin", "evening"], favorite: true },
+  { key: "cashmere", name: "Camel Cashmere Crewneck", category: "sweaters", color: "#B98B55", seasons: ["autumn", "winter"], styles: ["quiet-luxury", "old-money"], brand: "Highland Loom", price: 380, wears: 22, lastWornDaysAgo: 5, ageDays: 500, tags: ["cashmere"], favorite: true },
+  { key: "cable", name: "Cream Cable Knit", category: "sweaters", color: "#EFE4CC", pattern: "textured", seasons: ["autumn", "winter"], styles: ["old-money", "casual"], brand: "Highland Loom", price: 260, wears: 15, lastWornDaysAgo: 9, ageDays: 420 },
+  { key: "hoodie", name: "Heather Grey Hoodie", category: "hoodies", color: "#9A9DA2", seasons: ["autumn", "winter", "spring"], styles: ["streetwear", "casual"], brand: "Sable & Co", price: 95, wears: 19, lastWornDaysAgo: 4, ageDays: 260 },
+  { key: "tank", name: "Ribbed Ice Blue Tank", category: "tank-tops", color: "#CFEFFA", pattern: "textured", seasons: ["summer"], styles: ["casual", "minimalist"], brand: "Côte Studio", price: 55, wears: 3, lastWornDaysAgo: 120, ageDays: 330 },
+
+  // Outerwear
+  { key: "blazer", name: "Navy Double-Breasted Blazer", category: "blazers", color: "#1C2A4A", seasons: ["spring", "autumn", "winter"], styles: ["old-money", "business", "elegant"], brand: "Atelier Nord", price: 540, wears: 26, lastWornDaysAgo: 7, ageDays: 650, tags: ["tailoring"], favorite: true },
+  { key: "ivory-blazer", name: "Ivory Oversized Blazer", category: "blazers", color: "#F1EADB", seasons: ["spring", "summer", "autumn"], styles: ["quiet-luxury", "modern", "chic"], brand: "Maison Lune", price: 480, wears: 9, lastWornDaysAgo: 18, ageDays: 210 },
+  { key: "trench", name: "Classic Honey Trench", category: "coats", color: "#C9A27A", seasons: ["spring", "autumn"], styles: ["old-money", "chic", "quiet-luxury"], brand: "Heritage Mill", price: 720, wears: 21, lastWornDaysAgo: 10, ageDays: 900, favorite: true },
+  { key: "wool-coat", name: "Charcoal Wool Coat", category: "coats", color: "#3A3D42", seasons: ["winter"], styles: ["minimalist", "business", "quiet-luxury"], brand: "Heritage Mill", price: 890, wears: 14, lastWornDaysAgo: 160, ageDays: 1000 },
+  { key: "leather", name: "Black Leather Jacket", category: "jackets", color: "#161616", seasons: ["spring", "autumn"], styles: ["streetwear", "modern"], brand: "Rivet", price: 650, wears: 17, lastWornDaysAgo: 25, ageDays: 800 },
+  { key: "cardigan", name: "Aqua Mohair Cardigan", category: "cardigans", color: "#8EF5D4", pattern: "textured", seasons: ["spring", "autumn"], styles: ["chic", "modern"], brand: "Veridian", price: 210, wears: 0, ageDays: 60, tags: ["mohair"] },
+
+  // Bottoms
+  { key: "dark-jeans", name: "Indigo Straight Jeans", category: "jeans", color: "#2F4766", seasons: ["all"], styles: ["casual", "smart-casual", "chic"], brand: "Rivet", price: 180, wears: 48, lastWornDaysAgo: 1, ageDays: 720, favorite: true },
+  { key: "light-jeans", name: "Vintage Light Wash Jeans", category: "jeans", color: "#8AA6C8", seasons: ["spring", "summer"], styles: ["casual", "streetwear"], brand: "Rivet", price: 150, wears: 12, lastWornDaysAgo: 40, ageDays: 380 },
+  { key: "trousers", name: "Black Wide-Leg Trousers", category: "trousers", color: "#151515", seasons: ["all"], styles: ["business", "minimalist", "elegant"], brand: "Atelier Nord", price: 260, wears: 29, lastWornDaysAgo: 3, ageDays: 540 },
+  { key: "cream-trousers", name: "Cream Pleated Trousers", category: "trousers", color: "#EFE6D2", seasons: ["spring", "summer", "autumn"], styles: ["quiet-luxury", "old-money"], brand: "Maison Lune", price: 310, wears: 11, lastWornDaysAgo: 14, ageDays: 260 },
+  { key: "satin-skirt", name: "Champagne Satin Slip Skirt", category: "skirts", color: "#E4D3B4", seasons: ["spring", "summer", "autumn"], styles: ["elegant", "chic"], brand: "Veridian", price: 190, wears: 8, lastWornDaysAgo: 30, ageDays: 240 },
+  { key: "pleated", name: "Navy Pleated Midi Skirt", category: "skirts", color: "#22345A", seasons: ["autumn", "winter", "spring"], styles: ["modest", "old-money"], brand: "Heritage Mill", price: 230, wears: 1, lastWornDaysAgo: 200, ageDays: 400 },
+  { key: "linen-shorts", name: "Sand Linen Shorts", category: "shorts", color: "#D9C6A5", seasons: ["summer"], styles: ["casual"], brand: "Côte Studio", price: 90, wears: 6, lastWornDaysAgo: 100, ageDays: 330 },
+
+  // Dresses
+  { key: "lbd", name: "Black Column Dress", category: "dresses", color: "#111111", seasons: ["all"], styles: ["elegant", "minimalist", "contemporary-luxury"], brand: "Maison Lune", price: 620, wears: 10, lastWornDaysAgo: 16, ageDays: 500, tags: ["evening"], favorite: true },
+  { key: "floral-midi", name: "Garden Floral Midi Dress", category: "dresses", color: "#EFE4CC", colors: ["#14B88F", "#246BFD"], pattern: "floral", seasons: ["spring", "summer"], styles: ["chic", "modest"], brand: "Côte Studio", price: 260, wears: 5, lastWornDaysAgo: 60, ageDays: 280 },
+  { key: "royal-dress", name: "Royal Blue Silk Slip Dress", category: "dresses", color: "#246BFD", seasons: ["summer", "spring"], styles: ["contemporary-luxury", "elegant"], brand: "Veridian", price: 480, wears: 2, lastWornDaysAgo: 90, ageDays: 190 },
+
+  // Shoes
+  { key: "loafers", name: "Black Leather Loafers", category: "flats", color: "#151515", seasons: ["all"], styles: ["old-money", "business", "quiet-luxury"], brand: "Calzoleria", price: 420, wears: 38, lastWornDaysAgo: 2, ageDays: 760, favorite: true },
+  { key: "white-sneakers", name: "White Leather Sneakers", category: "sneakers", color: "#F7F7F5", seasons: ["spring", "summer", "autumn"], styles: ["minimalist", "casual", "smart-casual"], brand: "Sable & Co", price: 160, wears: 44, lastWornDaysAgo: 1, ageDays: 600 },
+  { key: "pumps", name: "Nude Pointed Pumps", category: "heels", color: "#D9B8A0", seasons: ["all"], styles: ["elegant", "business"], brand: "Calzoleria", price: 520, wears: 12, lastWornDaysAgo: 16, ageDays: 450 },
+  { key: "boots", name: "Chocolate Ankle Boots", category: "boots", color: "#5A3A26", seasons: ["autumn", "winter"], styles: ["chic", "old-money"], brand: "Calzoleria", price: 480, wears: 20, lastWornDaysAgo: 8, ageDays: 520 },
+  { key: "sandals", name: "Gold Strappy Sandals", category: "sandals", color: "#C9A54A", seasons: ["summer"], styles: ["elegant", "contemporary-luxury"], brand: "Oro Studio", price: 340, wears: 4, lastWornDaysAgo: 95, ageDays: 300 },
+
+  // Accessories
+  { key: "tote", name: "Tan Leather Tote", category: "bags", color: "#B98B55", seasons: ["all"], styles: ["quiet-luxury", "old-money", "business"], brand: "Pearl Row", price: 980, wears: 52, lastWornDaysAgo: 1, ageDays: 900, favorite: true },
+  { key: "clutch", name: "Black Mini Shoulder Bag", category: "bags", color: "#141414", seasons: ["all"], styles: ["elegant", "chic", "contemporary-luxury"], brand: "Pearl Row", price: 1250, wears: 14, lastWornDaysAgo: 16, ageDays: 400 },
+  { key: "watch", name: "Gold Tank Watch", category: "watches", color: "#C9A54A", seasons: ["all"], styles: ["old-money", "quiet-luxury", "elegant"], brand: "Horlogerie Vey", price: 2400, wears: 60, lastWornDaysAgo: 1, ageDays: 1100 },
+  { key: "pearls", name: "Pearl Drop Earrings", category: "earrings", color: "#F3EEE6", seasons: ["all"], styles: ["elegant", "old-money"], brand: "Oro Studio", price: 180, wears: 27, lastWornDaysAgo: 3, ageDays: 650 },
+  { key: "chain", name: "Gold Chain Necklace", category: "necklaces", color: "#D1AE52", seasons: ["all"], styles: ["chic", "modern", "contemporary-luxury"], brand: "Oro Studio", price: 320, wears: 33, lastWornDaysAgo: 2, ageDays: 580 },
+  { key: "belt", name: "Cognac Leather Belt", category: "belts", color: "#8A5A34", seasons: ["all"], styles: ["old-money", "smart-casual"], brand: "Pearl Row", price: 140, wears: 16, lastWornDaysAgo: 11, ageDays: 700 },
+  { key: "scarf", name: "Silk Equestrian Scarf", category: "scarves", color: "#1C2A4A", colors: ["#C9A54A"], pattern: "printed", seasons: ["autumn", "winter", "spring"], styles: ["old-money", "elegant"], brand: "Maison Lune", price: 260, wears: 3, lastWornDaysAgo: 140, ageDays: 360 },
+  { key: "sunnies", name: "Tortoise Cat-Eye Sunglasses", category: "sunglasses", color: "#6B4A2E", pattern: "printed", seasons: ["spring", "summer"], styles: ["chic", "contemporary-luxury"], brand: "Côte Studio", price: 210, wears: 23, lastWornDaysAgo: 35, ageDays: 480 },
+  { key: "perfume", name: "Neroli & Fig Eau de Parfum", category: "perfumes", color: "#DFF8FF", seasons: ["all"], styles: ["quiet-luxury", "elegant"], brand: "Maison Lune", price: 195, wears: 70, lastWornDaysAgo: 1, ageDays: 500 },
+];
+
+const SEED_OUTFITS: { name: string; keys: string[]; occasion: Outfit["occasion"]; style: StyleType; score: number; favorite?: boolean }[] = [
+  { name: "Boardroom Poise", keys: ["blazer", "poplin", "trousers", "loafers", "tote", "watch", "pearls"], occasion: "work", style: "old-money", score: 96, favorite: true },
+  { name: "Sunday Market", keys: ["breton", "dark-jeans", "white-sneakers", "tote", "sunnies"], occasion: "weekend", style: "chic", score: 93 },
+  { name: "Candlelit Soirée", keys: ["lbd", "pumps", "clutch", "chain", "perfume"], occasion: "dinner", style: "elegant", score: 97, favorite: true },
+  { name: "Quiet Autumn", keys: ["trench", "cashmere", "cream-trousers", "boots", "tote", "watch"], occasion: "everyday", style: "quiet-luxury", score: 95 },
+];
+
+function daysAgo(n: number) {
+  return new Date(Date.now() - n * 86_400_000).toISOString();
+}
+
+export function buildDemoCloset() {
+  const ids = new Map<string, string>();
+  const items: ClothingItem[] = SEED.map((s) => {
+    const id = uid();
+    ids.set(s.key, id);
+    const group: CategoryGroup = getCategory(s.category).group;
+    return {
+      id,
+      name: s.name,
+      group,
+      category: s.category,
+      images: [],
+      colors: [s.color, ...(s.colors ?? [])],
+      primaryColor: s.color,
+      pattern: s.pattern ?? "solid",
+      tags: s.tags ?? [],
+      seasons: s.seasons,
+      styles: s.styles,
+      brand: s.brand,
+      price: s.price,
+      notes: s.notes ?? null,
+      favorite: !!s.favorite,
+      wearCount: s.wears,
+      lastWornAt: s.lastWornDaysAgo != null ? daysAgo(s.lastWornDaysAgo) : null,
+      purchaseDate: daysAgo(s.ageDays + 5).slice(0, 10),
+      createdAt: daysAgo(s.ageDays),
+      updatedAt: daysAgo(Math.min(s.ageDays, s.lastWornDaysAgo ?? s.ageDays)),
+    };
+  });
+  const now = new Date().toISOString();
+  const outfits: Outfit[] = SEED_OUTFITS.map((o, i) => ({
+    id: uid(),
+    name: o.name,
+    itemIds: o.keys.map((k) => ids.get(k)!).filter(Boolean),
+    occasion: o.occasion,
+    style: o.style,
+    score: o.score,
+    favorite: !!o.favorite,
+    notes: null,
+    createdAt: daysAgo(20 - i * 4),
+    updatedAt: now,
+  }));
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  const inThree = new Date(Date.now() + 3 * 86_400_000);
+  const schedules: OutfitSchedule[] = [
+    { id: uid(), outfitId: outfits[0].id, date: todayISO(tomorrow), note: "Client presentation" },
+    { id: uid(), outfitId: outfits[2].id, date: todayISO(inThree), note: "Anniversary dinner" },
+  ];
+  return { items, outfits, schedules };
+}

@@ -1,0 +1,90 @@
+import type { WeatherSnapshot } from "@/lib/types";
+
+/** WMO weather interpretation codes (used by Open-Meteo). */
+export function describeWeatherCode(code: number): string {
+  if (code === 0) return "Clear sky";
+  if (code === 1) return "Mainly clear";
+  if (code === 2) return "Partly cloudy";
+  if (code === 3) return "Overcast";
+  if (code === 45 || code === 48) return "Foggy";
+  if (code >= 51 && code <= 57) return "Drizzle";
+  if (code >= 61 && code <= 67) return "Rain";
+  if (code >= 71 && code <= 77) return "Snow";
+  if (code >= 80 && code <= 82) return "Rain showers";
+  if (code === 85 || code === 86) return "Snow showers";
+  if (code >= 95) return "Thunderstorm";
+  return "Fair";
+}
+
+export type WeatherMood = "sun" | "cloud" | "rain" | "snow" | "storm" | "fog" | "night";
+
+export function weatherMood(w: Pick<WeatherSnapshot, "code" | "isDay">): WeatherMood {
+  const c = w.code;
+  if (c >= 95) return "storm";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "snow";
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "rain";
+  if (c === 45 || c === 48) return "fog";
+  if (!w.isDay) return "night";
+  if (c <= 1) return "sun";
+  return "cloud";
+}
+
+export interface LayerAdvice {
+  layers: string[];
+  shoes: string[];
+  accessories: string[];
+  headline: string;
+}
+
+/** Translates the forecast into concrete dressing guidance. */
+export function dressingAdvice(w: WeatherSnapshot): LayerAdvice {
+  const t = w.feelsLikeC;
+  const rainy = w.precipitationChance >= 50 || w.precipitationMm > 0.5;
+  const snowy = weatherMood(w) === "snow";
+  const swing = w.highC - w.lowC;
+  const layers: string[] = [];
+  const shoes: string[] = [];
+  const accessories: string[] = [];
+  let headline: string;
+
+  if (t >= 27) {
+    headline = "Heat-wave elegance: breathe and float.";
+    layers.push("Linen or silk single layer", "Loose, light-colored fabrics");
+    shoes.push("Leather sandals", "Espadrilles or open flats");
+  } else if (t >= 21) {
+    headline = "Warm and easy — one beautiful layer.";
+    layers.push("Breathable tee, blouse or day dress", "Optional light shirt for air-conditioning");
+    shoes.push("Ballet flats", "Clean white sneakers", "Sandals");
+  } else if (t >= 15) {
+    headline = "Mild — the perfect weather for a blazer.";
+    layers.push("Shirt or fine knit", "Blazer, cardigan or light jacket");
+    shoes.push("Loafers or flats", "Sneakers", "Low-block heels");
+  } else if (t >= 8) {
+    headline = "Crisp — layer for warmth and texture.";
+    layers.push("Knit over a shirt or tee", "Trench, wool blazer or leather jacket");
+    shoes.push("Ankle boots", "Loafers with socks", "Leather sneakers");
+  } else if (t >= 0) {
+    headline = "Cold — structured warmth in tonal layers.";
+    layers.push("Thermal base layer", "Chunky knit or cashmere", "Wool or puffer coat");
+    shoes.push("Leather boots", "Lined loafers");
+    accessories.push("Wool scarf", "Leather gloves");
+  } else {
+    headline = "Freezing — prioritize warmth, keep the silhouette long.";
+    layers.push("Thermal base layer", "Heavy knit", "Long insulated coat");
+    shoes.push("Insulated waterproof boots");
+    accessories.push("Cashmere scarf", "Beanie or earmuffs", "Gloves");
+  }
+
+  if (rainy) {
+    layers.push("Water-resistant outer layer");
+    shoes.splice(0, shoes.length, ...(t >= 18 ? ["Rubber-sole loafers", "Leather sneakers"] : ["Waterproof leather boots", "Rain boots"]));
+    accessories.push("Compact umbrella", "Avoid suede and silk today");
+  }
+  if (snowy) accessories.push("Grip-sole footwear");
+  if (w.isDay && w.uvIndex >= 4) accessories.push("Sunglasses", "SPF for exposed skin");
+  if (w.windKph >= 30) accessories.push("Secure hair and skip wide-brim hats", "Wind-proof layer");
+  if (swing >= 9) layers.push(`Temperature swings ${Math.round(swing)}° today — choose a removable layer`);
+  if (!accessories.length) accessories.push("Delicate gold jewelry", "Structured everyday bag");
+
+  return { headline, layers, shoes, accessories };
+}
