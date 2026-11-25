@@ -13,12 +13,13 @@ import { Chip, EmptyState } from "@/components/ui/misc";
 import { colorName } from "@/lib/engine/color";
 import { generateOutfits } from "@/lib/engine/recommend";
 import { useBoards, useDeleteBoard, useItems, useProfile, useSaveBoard, useSavedInspo, useToggleInspo } from "@/lib/hooks/queries";
-import { INSPO, INSPO_CATEGORIES, TREND_SOURCES, type InspoCategory, type InspoLook } from "@/lib/inspo";
+import { ALL_LOOKS, INSPO_CATEGORIES, TREND_SOURCES, categoriesFor, looksFor, type InspoCategory, type InspoLook } from "@/lib/inspo";
 
 const TRENDING = new Set(INSPO_CATEGORIES.filter((c) => c.trending).map((c) => c.key));
 import { INSPO_IMAGES } from "@/lib/data/image-manifest";
 import type { Moodboard } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
+import { audienceOf, personalContext } from "@/lib/profile/traits";
 
 type View = "feed" | "saved" | "boards";
 
@@ -32,8 +33,11 @@ export default function InspoPage() {
   const [boardFor, setBoardFor] = useState<InspoLook | null>(null);
   const [newBoard, setNewBoard] = useState(false);
 
+  const audience = audienceOf(profile);
+  const pool = useMemo(() => looksFor(audience), [audience]);
+  const cats = useMemo(() => categoriesFor(audience), [audience]);
   const looks = useMemo(() => {
-    const base = view === "saved" ? INSPO.filter((l) => saved.includes(l.id)) : INSPO;
+    const base = view === "saved" ? pool.filter((l) => saved.includes(l.id)) : pool;
     const list =
       cat === "all" ? base
         : cat === "trending" ? base.filter((l) => TRENDING.has(l.category))
@@ -41,7 +45,7 @@ export default function InspoPage() {
             : base.filter((l) => l.category === cat);
     // Hijab-first: hijabi versions lead every category.
     return profile?.wearsHijab ? [...list].sort((a, b) => Number(!!b.hijabi) - Number(!!a.hijabi)) : list;
-  }, [view, cat, saved, profile?.wearsHijab]);
+  }, [view, cat, saved, pool, profile?.wearsHijab]);
 
   return (
     <div>
@@ -66,7 +70,7 @@ export default function InspoPage() {
           {profile?.wearsHijab && <Chip active={cat === "hijabi"} onClick={() => setCat("hijabi")}>Hijabi Edit</Chip>}
           <Chip active={cat === "trending"} onClick={() => setCat("trending")}><Flame className="size-3.5" /> Trending 2026</Chip>
           <Chip active={cat === "all"} onClick={() => setCat("all")}>All</Chip>
-          {INSPO_CATEGORIES.filter((c) => !(profile?.wearsHijab && c.key === "hijabi")).map((c) => <Chip key={c.key} active={cat === c.key} onClick={() => setCat(c.key)}>{c.label}</Chip>)}
+          {cats.filter((c) => !(profile?.wearsHijab && c.key === "hijabi")).map((c) => <Chip key={c.key} active={cat === c.key} onClick={() => setCat(c.key)}>{c.label}</Chip>)}
         </div>
       )}
 
@@ -77,7 +81,7 @@ export default function InspoPage() {
           <h2 className="relative mt-1 font-display text-3xl font-semibold text-white">What&apos;s rising right now</h2>
           {profile?.wearsHijab && <p className="relative mt-1 text-sm text-white/85">Every trend comes with hijabi versions — styled for you first.</p>}
           <div className="relative mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {INSPO_CATEGORIES.filter((c) => c.trending).map((c) => (
+            {cats.filter((c) => c.trending).map((c) => (
               <button key={c.key} type="button" onClick={() => setCat(c.key)} className="rounded-3xl bg-white/10 p-3.5 text-left backdrop-blur transition hover:bg-white/20">
                 <p className="font-display text-xl font-semibold text-white">{c.label}</p>
                 <p className="mt-0.5 text-xs text-white/80">{c.blurb}</p>
@@ -147,7 +151,7 @@ function InspoCard({ look, index, saved, onBoard }: { look: InspoLook; index: nu
   const label = INSPO_CATEGORIES.find((c) => c.key === look.category)!;
 
   const recreate = () => {
-    const [best] = generateOutfits(items, { occasion: look.category === "business-chic" ? "work" : look.category === "travel" ? "travel" : look.category === "glamoratti" ? "dinner" : "everyday", style: label.style, paletteBias: look.palette, modest: !!look.hijabi || !!profile?.wearsHijab }, { count: 1 });
+    const [best] = generateOutfits(items, { occasion: look.category === "business-chic" ? "work" : look.category === "travel" ? "travel" : look.category === "glamoratti" ? "dinner" : "everyday", style: label.style, paletteBias: look.palette, ...personalContext(profile) }, { count: 1 });
     if (!best) return toast.error("Add more pieces to recreate this look");
     toast.success(`Recreated from your closet · ${best.score}/100`);
     router.push(`/outfits/builder?items=${best.itemIds.join(",")}&occasion=${best.occasion}`);
@@ -210,7 +214,7 @@ function BoardsView({ boards, onNew }: { boards: Moodboard[]; onNew: () => void 
         <span className="flex flex-col items-center gap-2 font-semibold"><Plus className="size-6" /> New moodboard</span>
       </button>
       {boards.map((b, i) => {
-        const looks = b.inspoIds.map((id) => INSPO.find((l) => l.id === id)).filter((x): x is InspoLook => !!x);
+        const looks = b.inspoIds.map((id) => ALL_LOOKS.find((l) => l.id === id)).filter((x): x is InspoLook => !!x);
         return (
           <motion.article key={b.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass rounded-4xl p-3">
             <div className="grid aspect-[4/3] grid-cols-3 grid-rows-2 gap-1.5 overflow-hidden rounded-3xl bg-white/60">

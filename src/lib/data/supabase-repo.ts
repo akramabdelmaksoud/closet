@@ -7,6 +7,7 @@ import type {
   CategoryDef,
   ChatMessage,
   ClothingItem,
+  DailyLook,
   Moodboard,
   Outfit,
   OutfitSchedule,
@@ -16,6 +17,8 @@ import type {
 import { uid } from "@/lib/utils";
 import { buildDemoCloset, withSeedImage } from "./demo-seed";
 import type { Repo } from "./repo";
+import type { ProfileTraits } from "@/lib/profile/traits";
+import { audienceOf } from "@/lib/profile/traits";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -117,8 +120,12 @@ export function createSupabaseRepo(): Repo {
         longitude: r?.longitude ?? null,
         currency: r?.currency ?? "USD",
         onboarded: r?.onboarded ?? false,
-        // Hijab-first: on unless the user has explicitly turned it off.
-        wearsHijab: auth.user?.user_metadata?.wears_hijab !== false,
+        // Personal style profile lives on the user's own auth record (no schema change; private to them).
+        // Accounts created before personal profiles keep their hijab styling until they choose otherwise.
+        traits: (auth.user?.user_metadata?.traits as ProfileTraits | undefined) ?? null,
+        wearsHijab: auth.user?.user_metadata?.traits
+          ? (auth.user.user_metadata.traits as ProfileTraits).gender === "female" && (auth.user.user_metadata.traits as ProfileTraits).modesty === "hijab"
+          : auth.user?.user_metadata?.wears_hijab !== false,
         email: auth.user?.email ?? null,
       } satisfies Profile;
     },
@@ -135,8 +142,13 @@ export function createSupabaseRepo(): Repo {
       if (p.onboarded !== undefined) row.onboarded = p.onboarded;
       must(await sb.from("profiles").upsert(row));
       // Stored on the auth user so no schema change is required.
-      if (p.wearsHijab !== undefined) {
-        const { error } = await sb.auth.updateUser({ data: { wears_hijab: p.wearsHijab } });
+      if (p.wearsHijab !== undefined || p.traits !== undefined) {
+        const data: Row = {};
+        if (p.traits !== undefined) {
+          data.traits = p.traits;
+          data.wears_hijab = !!p.traits && p.traits.gender === "female" && p.traits.modesty === "hijab";
+        } else data.wears_hijab = p.wearsHijab;
+        const { error } = await sb.auth.updateUser({ data });
         if (error) throw new Error(error.message);
       }
       return repo.getProfile();
@@ -302,13 +314,34 @@ export function createSupabaseRepo(): Repo {
       must(await sb.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", id).is("read_at", null));
     },
 
+    async listDailyLooks() {
+      await userId();
+      const rows = must(await sb.from("daily_looks").select("id, look_date, path, created_at").order("look_date", { ascending: false }).limit(400)) as Row[];
+      if (!rows.length) return [];
+      // Private bucket: short-lived signed URLs, never public links.
+      const { data: signed } = await sb.storage.from("daily-looks").createSignedUrls(rows.map((r) => r.path), 60 * 60);
+      const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+      return rows.map((r): DailyLook => ({ id: r.id, date: r.look_date, createdAt: r.created_at, imageUrl: urlByPath.get(r.path) ?? "" }));
+    },
+    async addDailyLook(date, photo) {
+      const id = await userId();
+      const path = `${id}/${date}-${uid()}.jpg`;
+      must(await sb.storage.from("daily-looks").upload(path, photo, { contentType: "image/jpeg", upsert: false }));
+      const { data: row, error } = await sb.from("daily_looks").insert({ user_id: id, look_date: date, path }).select("id, look_date, created_at").single();
+      if (error) {
+        await sb.storage.from("daily-looks").remove([path]);
+        throw new Error(error.code === "23505" ? "You've already posted today's look." : error.message);
+      }
+      const { data: signed } = await sb.storage.from("daily-looks").createSignedUrl(path, 60 * 60);
+      return { id: row.id, date: row.look_date, createdAt: row.created_at, imageUrl: signed?.signedUrl ?? "" };
+    },
+
     async logRecommendation(rec) {
       const id = await userId();
       await sb.from("ai_recommendations").insert({ user_id: id, kind: rec.kind, context: rec.context, item_ids: rec.itemIds, score: rec.score, reasons: rec.reasons });
     },
     async seedDemo(opts) {
-      const hijab = opts?.hijab ?? !!(await repo.getProfile()).wearsHijab;
-      const { items, outfits, schedules } = buildDemoCloset({ hijab });
+      const { items, outfits, schedules } = buildDemoCloset({ hijab: opts?.hijab, audience: opts?.audience ?? audienceOf(await repo.getProfile()) });
       const id = await userId();
       must(await sb.from("clothes").insert(items.map((i) => fromItem(i, id))));
       for (const o of outfits) await repo.saveOutfit(o);

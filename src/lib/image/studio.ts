@@ -218,18 +218,88 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-/** AI "press & style" via the server (OpenAI image edit). Returns null when unavailable. */
-export async function aiPressAndStyle(dataUrl: string, hint?: string): Promise<string | null> {
+export type PressFailure = "no-key" | "quota" | "rate-limit" | "timeout" | "rejected" | "error" | "offline";
+
+/** Human message for each reason AI ironing didn't happen. */
+export const PRESS_FAILURE_COPY: Record<PressFailure, string> = {
+  "no-key": "AI ironing isn't set up yet (no OpenAI key) — the photo was cleaned and framed, but not ironed.",
+  quota: "AI ironing is paused: the OpenAI account has run out of credits. The photo was cleaned and framed, but not ironed.",
+  "rate-limit": "AI ironing is busy right now — try “Iron with AI” again in a minute.",
+  timeout: "AI ironing took too long — try “Iron with AI” again.",
+  rejected: "The AI couldn't edit this photo. Try a photo of just the piece, laid flat or on a hanger.",
+  error: "AI ironing failed this time — try “Iron with AI” again.",
+  offline: "You're offline — AI ironing needs a connection.",
+};
+
+/** AI "press & style" via the server (OpenAI image edit). */
+export async function aiPressAndStyle(dataUrl: string, hint?: string, slot?: string): Promise<{ image: string | null; reason?: PressFailure }> {
   try {
     const res = await fetch("/api/stylist/enhance", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: dataUrl, hint }),
+      body: JSON.stringify({ image: dataUrl, hint, slot }),
     });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { available: boolean; image?: string };
-    return json.available && json.image ? json.image : null;
+    if (!res.ok) return { image: null, reason: res.status === 504 ? "timeout" : "error" };
+    const json = (await res.json()) as { available: boolean; image?: string | null; reason?: PressFailure };
+    return json.image ? { image: json.image } : { image: null, reason: json.reason ?? (json.available ? "error" : "no-key") };
   } catch {
-    return null;
+    return { image: null, reason: typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error" };
   }
+}
+
+/**
+ * Frames an AI-ironed photo for the app: fits it into the 4:5 card on a backdrop that matches the
+ * photo's own studio background. No background removal — the AI already delivers a clean studio shot,
+ * and cutting out white-on-white would eat into light garments.
+ */
+export async function studioFrame(src: string): Promise<StudioResult> {
+  const img = await loadImage(src);
+  const probe = document.createElement("canvas");
+  probe.width = 64;
+  probe.height = 64;
+  const p = probe.getContext("2d", { willReadFrequently: true })!;
+  p.drawImage(img, 0, 0, 64, 64);
+  const px = p.getImageData(0, 0, 64, 64).data;
+  const edge: number[][] = [];
+  for (let i = 0; i < 64; i++) for (const [x, y] of [[i, 0], [i, 63], [0, i], [63, i]]) edge.push([px[(y * 64 + x) * 4], px[(y * 64 + x) * 4 + 1], px[(y * 64 + x) * 4 + 2]]);
+  const med = (c: number) => edge.map((e) => e[c]).sort((a, b) => a - b)[edge.length >> 1];
+  const bg = `rgb(${med(0)},${med(1)},${med(2)})`;
+
+  const out = document.createElement("canvas");
+  out.width = OUT_W;
+  out.height = OUT_H;
+  const o = out.getContext("2d")!;
+  o.fillStyle = bg;
+  o.fillRect(0, 0, OUT_W, OUT_H);
+  const s = Math.min(OUT_W / img.width, OUT_H / img.height);
+  const dw = img.width * s, dh = img.height * s;
+  o.imageSmoothingQuality = "high";
+  o.drawImage(img, (OUT_W - dw) / 2, (OUT_H - dh) / 2, dw, dh);
+  const blob: Blob = await new Promise((res) => out.toBlob((b) => res(b!), "image/jpeg", 0.92));
+  return { dataUrl: out.toDataURL("image/jpeg", 0.92), blob, removedBackground: false };
+}
+
+/** Loads any image URL (e.g. a saved piece's photo) as a JPEG data URL for re-ironing. */
+export async function urlToDataUrl(url: string): Promise<string> {
+  if (url.startsWith("data:")) return url;
+  const blob = await fetch(url, { mode: "cors" }).then((r) => {
+    if (!r.ok) throw new Error("Couldn't load photo");
+    return r.blob();
+  });
+  return await new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result));
+    fr.onerror = rej;
+    fr.readAsDataURL(blob);
+  });
+}
+
+/**
+ * The full pipeline used everywhere a photo is saved: AI iron → frame; or, if the AI can't run,
+ * the on-device studio clean-up plus the reason, so the UI can tell her.
+ */
+export async function pressPhoto(dataUrl: string, hint?: string, slot?: string): Promise<StudioResult & { mode: "ai" | "studio"; reason?: PressFailure }> {
+  const ai = await aiPressAndStyle(dataUrl, hint, slot);
+  if (ai.image) return { ...(await studioFrame(ai.image)), mode: "ai" };
+  return { ...(await studioClean(dataUrl)), mode: "studio", reason: ai.reason };
 }

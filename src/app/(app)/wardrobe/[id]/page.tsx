@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Heart, Pencil, Shirt, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Heart, Pencil, Shirt, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { LuxuryLoader } from "@/components/fx/effects";
+import { AiThinking, LuxuryLoader } from "@/components/fx/effects";
 import { ItemVisual } from "@/components/garment/item-visual";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/misc";
@@ -17,6 +17,8 @@ import { colorName } from "@/lib/engine/color";
 import { useDeleteItem, useItem, useLogWear, useOutfits, useProfile, useSaveItem } from "@/lib/hooks/queries";
 import { useUi } from "@/lib/store/ui";
 import { creditFor } from "@/lib/data/image-manifest";
+import { getRepo } from "@/lib/data/repo";
+import { PRESS_FAILURE_COPY, pressPhoto, urlToDataUrl } from "@/lib/image/studio";
 import { cn, formatCurrency, relativeDays } from "@/lib/utils";
 
 export default function ItemDetailPage() {
@@ -30,6 +32,7 @@ export default function ItemDetailPage() {
   const del = useDeleteItem();
   const wear = useLogWear();
   const [active, setActive] = useState(0);
+  const [ironing, setIroning] = useState(false);
 
   if (isLoading) return <div className="grid min-h-[50dvh] place-items-center"><LuxuryLoader /></div>;
   if (!item) return <EmptyState title="Piece not found" body="It may have been removed." action={<Button asChild variant="outline"><Link href="/wardrobe">Back to wardrobe</Link></Button>} />;
@@ -39,6 +42,29 @@ export default function ItemDetailPage() {
   const inLooks = outfits.filter((o) => o.itemIds.includes(item.id));
   const images = item.images.length ? item.images : [""];
 
+  /** Re-iron the photo she's looking at with AI and save it in place. */
+  const ironPhoto = async () => {
+    const src = item.images[active];
+    if (!src || ironing) return;
+    setIroning(true);
+    try {
+      const label = cat.label.replace(/s$/, "").toLowerCase();
+      const hint = item.name.toLowerCase().includes(label) ? item.name : `${item.name} (${label})`;
+      const st = await pressPhoto(await urlToDataUrl(src), hint, cat.slot);
+      if (st.mode !== "ai") {
+        toast.warning("Not ironed", { description: PRESS_FAILURE_COPY[st.reason ?? "error"], duration: 9000 });
+        return;
+      }
+      const url = await (await getRepo()).uploadImage(st.dataUrl, st.blob);
+      await save.mutateAsync({ ...item, images: item.images.map((x, i) => (i === active ? url : x)) });
+      toast.success("Ironed & styled by RR AI", { description: "Your piece looks freshly pressed." });
+    } catch {
+      toast.error("Couldn't iron this photo", { description: "Please try again." });
+    } finally {
+      setIroning(false);
+    }
+  };
+
   return (
     <div>
       <button type="button" onClick={() => router.back()} className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
@@ -46,13 +72,23 @@ export default function ItemDetailPage() {
       </button>
       <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div>
-          <div className="glass overflow-hidden rounded-[2.25rem] p-2">
+          <div className="glass relative overflow-hidden rounded-[2.25rem] p-2">
             <AnimatePresence mode="wait">
               <motion.div key={active} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
                 <ItemVisual item={{ ...item, images: images[active] ? [images[active]] : [] }} className="aspect-[4/5] rounded-[1.9rem]" />
               </motion.div>
             </AnimatePresence>
+            {ironing && (
+              <div className="absolute inset-2 grid place-items-center rounded-[1.9rem] bg-white/75 backdrop-blur-sm">
+                <AiThinking messages={["Steaming out wrinkles", "Ironing the fabric", "Shaping sleeves & hem", "Setting the studio light", "Almost perfect, up to a minute"]} />
+              </div>
+            )}
           </div>
+          {item.images[active] && (
+            <Button variant="outline" size="sm" className="mt-3" onClick={ironPhoto} loading={ironing}>
+              <Wand2 /> Iron with AI
+            </Button>
+          )}
           {creditFor(item.images[active]) && (
             <p className="mt-2 px-2 text-[0.65rem] text-ink-muted">
               Sample photo:{" "}

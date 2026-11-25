@@ -5,13 +5,17 @@ import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { getCategory } from "@/lib/constants/categories";
 import { colorName } from "@/lib/engine/color";
-import { useSaveItem } from "@/lib/hooks/queries";
+import { isHijabFriendly } from "@/lib/engine/modesty";
+import { useProfile, useSaveItem } from "@/lib/hooks/queries";
+import { personalContext } from "@/lib/profile/traits";
 import type { ClothingItem } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 import { ItemVisual } from "./item-visual";
 
 export function ItemCard({ item, index = 0, href, onSelect, selected, compact }: { item: ClothingItem; index?: number; href?: string; onSelect?: () => void; selected?: boolean; compact?: boolean }) {
   const save = useSaveItem();
+  const { data: profile } = useProfile();
+  const modest = personalContext(profile).modest;
   const body = (
     <>
       <div className="relative">
@@ -21,6 +25,11 @@ export function ItemCard({ item, index = 0, href, onSelect, selected, compact }:
           <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[0.65rem] font-semibold text-ink-soft backdrop-blur">
             <span className="size-2.5 rounded-full ring-1 ring-ink/10" style={{ background: item.primaryColor }} />
             {colorName(item.primaryColor)}
+          </span>
+        )}
+        {!compact && modest && !isHijabFriendly(item) && (
+          <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-[0.62rem] font-semibold text-white backdrop-blur" title="This piece fails the hijab check and is never used in suggested looks.">
+            Not in looks
           </span>
         )}
         {selected && <span className="absolute inset-0 rounded-[1.6rem] ring-4 ring-emerald ring-offset-2 ring-offset-white" />}
@@ -39,7 +48,6 @@ export function ItemCard({ item, index = 0, href, onSelect, selected, compact }:
 
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: 18, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}

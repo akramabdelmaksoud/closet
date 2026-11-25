@@ -5,6 +5,7 @@ import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, Droplets, Footpr
 import { Skeleton } from "@/components/ui/misc";
 import { dressingAdvice, weatherMood, type WeatherMood } from "@/lib/engine/weather";
 import { useProfile, useSettings, useWeather } from "@/lib/hooks/queries";
+import { personalContext } from "@/lib/profile/traits";
 import { formatTemp } from "@/lib/utils";
 
 const ICON: Record<WeatherMood, typeof Sun> = { sun: Sun, cloud: Cloud, rain: CloudRain, snow: CloudSnow, storm: CloudLightning, fog: CloudFog, night: Moon };
@@ -26,7 +27,7 @@ export function WeatherCard() {
   }
   const mood = weatherMood(w);
   const Icon = ICON[mood];
-  const advice = dressingAdvice(w, { hijab: !!profile?.wearsHijab });
+  const advice = dressingAdvice(w, personalContext(profile));
 
   return (
     <div className="relative overflow-hidden rounded-4xl bg-gradient-to-br from-[#0B5E55] via-[#0A6F7A] to-[#1A4FCC] p-6 text-white shadow-lift">

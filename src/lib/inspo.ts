@@ -1,4 +1,5 @@
 import type { StyleType } from "@/lib/types";
+import { WOMEN_ONLY_CATEGORIES, type Audience } from "@/lib/profile/traits";
 
 export type InspoCategory =
   | "hijabi"
@@ -17,7 +18,7 @@ export type InspoCategory =
   | "casual-chic"
   | "business-chic";
 
-export const INSPO_CATEGORIES: { key: InspoCategory; label: string; style: StyleType; trending?: boolean; blurb?: string }[] = [
+const ALL_CATEGORIES: { key: InspoCategory; label: string; style: StyleType; trending?: boolean; blurb?: string }[] = [
   { key: "hijabi", label: "Hijabi Edit", style: "modest", blurb: "Modest, hijab-first styling for every occasion." },
   { key: "khaki-coded", label: "Khaki Coded", style: "quiet-luxury", trending: true, blurb: "Khaki is the new neutral — trenches, utility and tonal sand." },
   { key: "cool-blue", label: "Cool Blue", style: "minimalist", trending: true, blurb: "Icy, frosted blues from tailoring to knitwear." },
@@ -54,7 +55,7 @@ export const TREND_SOURCES = [
   { label: "Paris & Milan AW26 street style", url: "https://www.divoboutique.com/en-cn/blogs/news/paris-fashion-week-fashion-trends-autumn-winter" },
 ];
 
-export const INSPO: InspoLook[] = [
+const ALL_LOOKS: InspoLook[] = [
   { id: "hj-1", title: "Mustard Street Muse", category: "hijabi", hijabi: true, palette: ["#D9A33A", "#F4F0E8", "#5A3A26"], pieces: [{ category: "hijabs", color: "#F4F0E8" }, { category: "dresses", color: "#D9A33A" }, { category: "flats", color: "#5A3A26" }, { category: "bags", color: "#B98B55" }], note: "A flowing mustard maxi with a cream hijab — sunshine, modestly.", height: "tall" },
   { id: "hj-2", title: "Hijabi Boardroom", category: "hijabi", hijabi: true, palette: ["#C9A27A", "#111111", "#EFE4CC"], pieces: [{ category: "hijabs", color: "#C9A27A" }, { category: "blazers", color: "#111111" }, { category: "blouses", color: "#EFE4CC" }, { category: "trousers", color: "#EFE4CC" }], note: "A sand hijab framing sharp black tailoring — quiet authority.", height: "short" },
   { id: "hj-3", title: "Silver Soirée", category: "hijabi", hijabi: true, palette: ["#C7CBD1", "#F4F0E8", "#8E9196"], pieces: [{ category: "hijabs", color: "#F4F0E8" }, { category: "dresses", color: "#C7CBD1", pattern: "textured" }, { category: "heels", color: "#C7CBD1" }, { category: "earrings", color: "#F3EEE6" }], note: "A lace-textured gown with a chiffon hijab for evening grace.", height: "tall" },
@@ -107,3 +108,34 @@ export const INSPO: InspoLook[] = [
   { id: "bc-2", title: "Boardroom Blue", category: "business-chic", palette: ["#1C2A4A", "#DFF8FF", "#C7CBD1"], pieces: [{ category: "blazers", color: "#1C2A4A" }, { category: "blouses", color: "#DFF8FF" }, { category: "skirts", color: "#1C2A4A" }, { category: "heels", color: "#111111" }], note: "Ice-blue silk under navy suiting reads calm and precise.", height: "medium" },
   { id: "bc-3", title: "Camel Executive", category: "business-chic", palette: ["#B98B55", "#F6F1E4", "#5A3A26"], pieces: [{ category: "coats", color: "#B98B55" }, { category: "blouses", color: "#F6F1E4" }, { category: "trousers", color: "#EFE6D2" }, { category: "flats", color: "#5A3A26" }, { category: "bags", color: "#5A3A26" }], note: "Warm neutrals for a softer take on power dressing.", height: "short" },
 ];
+
+export { ALL_LOOKS, ALL_CATEGORIES };
+
+const MODEST_BLOCKED = new Set(["shorts", "tank-tops", "swimwear"]);
+
+/**
+ * The looks each person sees, based on their style profile:
+ *  hijab → only looks styled with a hijab · modest → no shorts/tank tops ·
+ *  women → everything (hijabi looks first) · men → looks without womenswear pieces.
+ */
+export function looksFor(audience: Audience): InspoLook[] {
+  switch (audience) {
+    case "hijab":
+      return ALL_LOOKS.filter((l) => l.hijabi);
+    case "modest":
+      return ALL_LOOKS.filter((l) => !l.pieces.some((p) => MODEST_BLOCKED.has(p.category)));
+    case "men":
+      return ALL_LOOKS.filter((l) => !l.hijabi && !l.pieces.some((p) => WOMEN_ONLY_CATEGORIES.has(p.category) || p.category === "sandals"));
+    default:
+      return ALL_LOOKS;
+  }
+}
+
+export function categoriesFor(audience: Audience) {
+  const looks = looksFor(audience);
+  return ALL_CATEGORIES.filter((c) => looks.some((l) => l.category === c.key));
+}
+
+/** Hijab-first default list (kept for places without a profile). */
+export const INSPO: InspoLook[] = looksFor("hijab");
+export const INSPO_CATEGORIES = ALL_CATEGORIES;

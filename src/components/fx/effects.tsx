@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 export function Orbs({ className }: { className?: string }) {
   return (
     <div className={cn("pointer-events-none fixed inset-0 -z-10 overflow-hidden", className)} aria-hidden>
-      <div className="absolute -left-32 -top-40 size-[34rem] animate-float rounded-full bg-[radial-gradient(circle_at_30%_30%,rgba(142,245,212,0.75),rgba(20,184,143,0.18)_55%,transparent_70%)] blur-3xl" />
-      <div className="absolute -right-40 top-1/4 size-[30rem] animate-float-slow rounded-full bg-[radial-gradient(circle_at_60%_40%,rgba(36,107,253,0.35),rgba(223,248,255,0.25)_55%,transparent_70%)] blur-3xl [animation-delay:-6s]" />
-      <div className="absolute -bottom-48 left-1/3 size-[36rem] animate-float rounded-full bg-[radial-gradient(circle,rgba(0,191,166,0.28),rgba(223,248,255,0.4)_50%,transparent_70%)] blur-3xl [animation-delay:-12s]" />
+      <div className="absolute -left-32 -top-40 size-[22rem] rounded-full lg:size-[34rem] lg:animate-float bg-[radial-gradient(circle_at_30%_30%,rgba(142,245,212,0.75),rgba(20,184,143,0.18)_55%,transparent_70%)] blur-3xl" />
+      <div className="absolute -right-40 top-1/4 hidden size-[30rem] animate-float-slow rounded-full lg:block bg-[radial-gradient(circle_at_60%_40%,rgba(36,107,253,0.35),rgba(223,248,255,0.25)_55%,transparent_70%)] blur-3xl [animation-delay:-6s]" />
+      <div className="absolute -bottom-48 left-1/3 hidden size-[36rem] animate-float rounded-full lg:block bg-[radial-gradient(circle,rgba(0,191,166,0.28),rgba(223,248,255,0.4)_50%,transparent_70%)] blur-3xl [animation-delay:-12s]" />
       <div className="absolute inset-0 bg-[radial-gradient(rgba(14,42,47,0.045)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
     </div>
   );
@@ -134,8 +134,8 @@ export function Reveal({ children, delay = 0, className, y = 24 }: { children: R
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y, filter: "blur(6px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
     >

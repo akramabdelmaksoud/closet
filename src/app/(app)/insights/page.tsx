@@ -12,6 +12,7 @@ import { closetSummary } from "@/lib/engine/intelligence";
 import { useItems, useOutfits, useProfile } from "@/lib/hooks/queries";
 import type { ClothingItem } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
+import { audienceOf } from "@/lib/profile/traits";
 
 export default function InsightsPage() {
   const { data: items = [], isLoading } = useItems();
@@ -19,7 +20,7 @@ export default function InsightsPage() {
   const { data: profile } = useProfile();
   const cur = profile?.currency ?? "USD";
   const a = useMemo(() => closetAnalytics(items, outfits), [items, outfits]);
-  const intel = useMemo(() => closetSummary(items), [items]);
+  const intel = useMemo(() => closetSummary(items, audienceOf(profile)), [items, profile]);
   const [table, setTable] = useState(false);
 
   if (isLoading) return <div className="grid gap-4 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-4xl" />)}</div>;

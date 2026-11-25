@@ -2,6 +2,8 @@
  * Hijab styling intelligence — shade matching, drape styles and fabric guidance.
  */
 import type { ClothingItem, Occasion } from "@/lib/types";
+import type { Undertone } from "@/lib/profile/traits";
+import { undertoneMatch } from "./personal";
 import { colorDistance, hexToHsl, isNeutral, pairHarmony, paletteHarmony } from "./color";
 
 export interface HijabShade {
@@ -40,8 +42,14 @@ export interface ShadeMatch {
  * Ranks hijab shades for an outfit palette. The hijab frames the face, so it
  * should harmonize with the outfit — tonal, a flattering neutral, or a confident complement.
  */
-export function suggestHijabShades(outfitColors: string[], count = 6): ShadeMatch[] {
-  if (!outfitColors.length) return HIJAB_SHADES.slice(0, count).map((shade) => ({ shade, score: 80, why: "A versatile favorite" }));
+export function suggestHijabShades(outfitColors: string[], count = 6, undertone?: Undertone | null): ShadeMatch[] {
+  // The hijab sits right at the face: shades that suit her undertone get a gentle boost.
+  const flatter = (hex: string) => (undertone ? (undertoneMatch(hex, undertone) - 0.86) * 30 : 0);
+  if (!outfitColors.length) {
+    return HIJAB_SHADES.map((shade) => ({ shade, score: Math.round(80 + flatter(shade.hex)), why: "A versatile favorite" }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, count);
+  }
   return HIJAB_SHADES.map((shade) => {
     const harmony = paletteHarmony([...outfitColors, shade.hex]).score;
     const pairs = outfitColors.map((c) => pairHarmony(c, shade.hex));
@@ -49,7 +57,7 @@ export function suggestHijabShades(outfitColors: string[], count = 6): ShadeMatc
     const best = pairs.sort((a, b) => b.score - a.score)[0];
     // Avoid a hijab identical to a large garment unless intentionally monochrome.
     const sameAsMain = colorDistance(outfitColors[0], shade.hex) < 35;
-    let score = harmony * 70 + (best?.score ?? 0.7) * 25 + (tonal ? 5 : 0) - (sameAsMain ? 4 : 0);
+    let score = harmony * 70 + (best?.score ?? 0.7) * 25 + (tonal ? 5 : 0) - (sameAsMain ? 4 : 0) + flatter(shade.hex);
     if (isNeutral(shade.hex) && outfitColors.filter((c) => !isNeutral(c)).length >= 2) score += 4;
     const why = tonal
       ? "Tonal with your outfit — elongating and serene"

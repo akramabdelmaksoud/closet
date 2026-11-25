@@ -8,6 +8,7 @@ import type {
   CategoryDef,
   ChatMessage,
   ClothingItem,
+  DailyLook,
   Moodboard,
   Outfit,
   OutfitSchedule,
@@ -15,6 +16,7 @@ import type {
   Settings,
   WeatherSnapshot,
 } from "@/lib/types";
+import type { Audience } from "@/lib/profile/traits";
 
 export const qk = {
   profile: ["profile"] as const,
@@ -27,6 +29,7 @@ export const qk = {
   savedInspo: ["savedInspo"] as const,
   chat: ["chat"] as const,
   notifications: ["notifications"] as const,
+  dailyLooks: ["dailyLooks"] as const,
   weather: (key: string) => ["weather", key] as const,
 };
 
@@ -240,10 +243,22 @@ export async function logRecommendation(rec: RecommendationLog) {
   }
 }
 
+export function useDailyLooks() {
+  // Signed photo URLs last an hour — refresh well before they expire.
+  return useQuery({ queryKey: qk.dailyLooks, queryFn: async () => (await getRepo()).listDailyLooks(), staleTime: 20 * 60_000, refetchInterval: 45 * 60_000 });
+}
+export function useAddDailyLook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ date, photo }: { date: string; photo: Blob }) => (await getRepo()).addDailyLook(date, photo),
+    onSuccess: (look) => qc.setQueryData<DailyLook[]>(qk.dailyLooks, (list = []) => [look, ...list.filter((l) => l.date !== look.date)]),
+  });
+}
+
 export function useSeedDemo() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (opts?: { hijab?: boolean }) => (await getRepo()).seedDemo(opts),
+    mutationFn: async (opts?: { hijab?: boolean; audience?: Audience }) => (await getRepo()).seedDemo(opts),
     onSuccess: () => qc.invalidateQueries(),
   });
 }

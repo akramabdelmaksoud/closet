@@ -1,5 +1,5 @@
 /* RR Closet service worker — offline shell + runtime caching. */
-const VERSION = "rr-v1";
+const VERSION = "rr-v2";
 const SHELL = ["/home", "/wardrobe", "/stylist", "/offline"];
 
 self.addEventListener("install", (event) => {

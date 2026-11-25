@@ -14,6 +14,7 @@ import { generateOutfits } from "@/lib/engine/recommend";
 import { useDeleteSchedule, useItems, useOutfits, useProfile, useSaveOutfit, useSaveSchedule, useSchedules, useSettings } from "@/lib/hooks/queries";
 import type { ClothingItem, Occasion } from "@/lib/types";
 import { cn, todayISO, uid } from "@/lib/utils";
+import { personalContext } from "@/lib/profile/traits";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -124,7 +125,7 @@ function DayDialog({ date, onClose }: { date: string | null; onClose: () => void
   const generate = async () => {
     if (!date) return;
     const d = new Date(`${date}T12:00`);
-    const [best] = generateOutfits(items, { occasion, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, date: d, hemisphere: settings?.hemisphere }, { count: 1, variety: 0.5 });
+    const [best] = generateOutfits(items, { occasion, ...personalContext(profile), date: d, hemisphere: settings?.hemisphere }, { count: 1, variety: 0.5 });
     if (!best) return toast.error("Add more pieces to generate a look");
     const now = new Date().toISOString();
     const id = uid();

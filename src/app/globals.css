@@ -16,6 +16,32 @@
   html {
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Never let anything push the page wider than the phone screen (which makes mobile browsers zoom out). */
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  @supports (overflow: clip) {
+    html,
+    body {
+      overflow-x: clip;
+    }
+  }
+
+  /* Grid children may shrink: stops carousels and chip rows from blowing the layout past the viewport. */
+  .grid > * {
+    min-width: 0;
+  }
+
+  img,
+  video,
+  canvas {
+    max-width: 100%;
   }
 
   body {
@@ -24,8 +50,12 @@
       radial-gradient(1200px 600px at 10% -10%, rgba(142, 245, 212, 0.28), transparent 60%),
       radial-gradient(900px 500px at 100% 0%, rgba(36, 107, 253, 0.12), transparent 60%),
       radial-gradient(800px 600px at 50% 110%, rgba(223, 248, 255, 0.9), transparent 60%);
-    background-attachment: fixed;
     min-height: 100dvh;
+  }
+  @media (min-width: 1024px) {
+    body {
+      background-attachment: fixed;
+    }
   }
 
   ::selection {
@@ -140,6 +170,32 @@
 
 @keyframes shimmer {
   100% { transform: translateX(100%); }
+}
+
+/*
+ * Phones & tablets.
+ * 1. iOS zooms in when a field under 16px is focused and doesn't zoom back out — keep inputs at 16px.
+ * 2. Backdrop blur and endless gradient animations are the most expensive things a mobile GPU paints;
+ *    lighter values keep scrolling smooth.
+ */
+@media (max-width: 1023px), (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  .glass,
+  .glass-dark {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .glass-strong {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .text-lux {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

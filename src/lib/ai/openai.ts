@@ -6,7 +6,8 @@ let client: OpenAI | null = null;
 export const isOpenAIConfigured = () => Boolean(process.env.OPENAI_API_KEY);
 
 export function getOpenAI(): OpenAI {
-  if (!client) client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  // Fail fast: a stuck call must never freeze the UI (no silent multi-retry stalls).
+  if (!client) client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000, maxRetries: 1 });
   return client;
 }
 

@@ -1,24 +1,28 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Database, LogOut, MapPin, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { StreakCard } from "@/components/streak/streak-card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Badge, Card, Chip } from "@/components/ui/misc";
 import { STYLE_TYPES } from "@/lib/constants/styles";
 import { getRepo } from "@/lib/data/repo";
 import { compressImage } from "@/lib/image/analyze";
-import { useProfile, useRepoMode, useResetAll, useSeedDemo, useSettings, useUpdateProfile, useUpdateSettings } from "@/lib/hooks/queries";
+import { useDailyLooks, useProfile, useRepoMode, useResetAll, useSeedDemo, useSettings, useUpdateProfile, useUpdateSettings } from "@/lib/hooks/queries";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import type { StyleType } from "@/lib/types";
+import { AGE_RANGES, BODY_SHAPES, FITS, SKIN_TONES, audienceOf } from "@/lib/profile/traits";
 
 export default function ProfilePage() {
   const router = useRouter();
   const { data: profile } = useProfile();
   const { data: settings } = useSettings();
   const { data: mode } = useRepoMode();
+  const { data: looks = [] } = useDailyLooks();
   const updateProfile = useUpdateProfile();
   const updateSettings = useUpdateSettings();
   const seed = useSeedDemo();
@@ -82,6 +86,28 @@ export default function ProfilePage() {
         </div>
       </header>
 
+      <section className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+        <StreakCard />
+        <div className="glass rounded-4xl p-5 sm:p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold">My daily looks</h2>
+            <Link href="/streak" className="text-sm font-semibold text-emerald-deep hover:underline">See all</Link>
+          </div>
+          {looks.length ? (
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {looks.slice(0, 8).map((l) => (
+                <Link key={l.id} href="/streak" className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-ink/5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={l.imageUrl} alt={`Look from ${l.date}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-ink-muted">Every day you snap your look, it&apos;s saved here on your profile.</p>
+          )}
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <h2 className="text-2xl font-semibold">Personal details</h2>
@@ -133,21 +159,7 @@ export default function ProfilePage() {
               </Select>
             </Row>
             <Row label="Notifications"><Switch label="Notifications" checked={settings.notifications} onChange={(v) => updateSettings.mutate({ notifications: v })} /></Row>
-            <div className="rounded-3xl bg-white/60 p-4">
-              <Row label="Hijab styling">
-                <Switch
-                  label="Hijab styling"
-                  checked={!!profile.wearsHijab}
-                  onChange={(v) =>
-                    updateProfile.mutate(
-                      { wearsHijab: v, ...(v && !profile.preferredStyles.includes("modest") ? { preferredStyles: [...profile.preferredStyles, "modest"] } : {}) },
-                      { onSuccess: () => toast.success(v ? "Hijab styling on" : "Hijab styling off", { description: v ? "Looks, inspiration and your stylist now default to hijab-friendly styling." : "Showing the full range of styles." }) },
-                    )
-                  }
-                />
-              </Row>
-              <p className="mt-1.5 text-xs text-ink-muted">Hijab-friendly looks and the Hijabi Edit come first. You can still switch to “All styles” anywhere.</p>
-            </div>
+            <StyleProfileSummary />
           </div>
         </Card>
 
@@ -179,6 +191,49 @@ export default function ProfilePage() {
           </div>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** The personal style profile chosen at sign-up — every suggestion is tailored to it. */
+function StyleProfileSummary() {
+  const { data: profile } = useProfile();
+  const t = profile?.traits;
+  const audience = audienceOf(profile);
+  const rows: [string, string][] = t
+    ? [
+        ["Styling", t.gender === "male" ? "Menswear" : t.modesty === "hijab" ? "Hijab ✦" : t.modesty === "modest" ? "Modest" : "All styles"],
+        ["Age", AGE_RANGES.find((a) => a.key === t.ageRange)?.label ?? "—"],
+        ["Height", t.heightCm ? `${t.heightCm} cm` : "—"],
+        ["Body shape", BODY_SHAPES[t.gender].find((b) => b.key === t.bodyShape)?.label ?? "—"],
+        ["Skin", [SKIN_TONES.find((x) => x.key === t.skinTone)?.label, t.undertone !== "unsure" ? `${t.undertone} undertone` : null].filter(Boolean).join(" · ") || "—"],
+        ["Fit", FITS.find((f) => f.key === t.fit)?.label ?? "—"],
+      ]
+    : [];
+  return (
+    <div className="rounded-3xl bg-white/60 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-semibold text-ink-soft">Your style profile</span>
+        <Link href="/onboarding?edit=1" className="text-sm font-semibold text-emerald-deep hover:underline">Edit</Link>
+      </div>
+      {rows.length > 0 && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2">
+              <dt className="text-ink-muted">{k}</dt>
+              <dd className="truncate font-semibold text-ink-soft">{v.charAt(0).toUpperCase() + v.slice(1)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-2 text-xs text-ink-muted">
+        {audience === "hijab"
+          ? "Every look, AI tip and inspiration is hijab-checked: long sleeves, loose fits and full-length hems."
+          : audience === "modest"
+            ? "Every look and AI tip is modesty-checked: long sleeves, loose fits, longer hems."
+            : "Looks, tips and inspiration are tailored to your shape, coloring and style."}{" "}
+        Private to you.
+      </p>
     </div>
   );
 }

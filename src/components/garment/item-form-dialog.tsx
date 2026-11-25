@@ -13,7 +13,7 @@ import { CATEGORY_GROUPS, allCategories, getCategory } from "@/lib/constants/cat
 import { PATTERNS, SEASONS, STYLE_TYPES } from "@/lib/constants/styles";
 import { colorName, normalizeHex } from "@/lib/engine/color";
 import { analyzeImage, compressImage } from "@/lib/image/analyze";
-import { aiPressAndStyle, studioClean } from "@/lib/image/studio";
+import { PRESS_FAILURE_COPY, pressPhoto, urlToDataUrl } from "@/lib/image/studio";
 import { getRepo } from "@/lib/data/repo";
 import { useAddCategory, useCategories, useSaveItem } from "@/lib/hooks/queries";
 import { useUi } from "@/lib/store/ui";
@@ -76,18 +76,20 @@ export function ItemFormDialog() {
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
-  const runRecognition = useCallback(async (dataUrl: string, isFirst: boolean) => {
+  const runRecognition = useCallback(async (dataUrl: string, isFirst: boolean): Promise<{ category?: string; name?: string }> => {
     setAnalyzing(true);
+    let found: { category?: string; name?: string } = {};
     try {
       const local = await analyzeImage(dataUrl);
       if (isFirst) {
         setDraft((d) => ({ ...d, colors: local.colors.length ? local.colors : d.colors, primaryColor: local.primaryColor, pattern: local.pattern }));
       }
-      const res = await fetch("/api/stylist/recognize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }) })
+      const res = await fetch("/api/stylist/recognize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }), signal: AbortSignal.timeout(30_000) })
         .then((r) => r.json())
         .catch(() => null);
       if (res?.available && res.result && isFirst) {
         const r = res.result;
+        found = { category: r.category, name: r.name };
         setDraft((d) => ({
           ...d,
           name: d.name || r.name,
@@ -110,14 +112,27 @@ export function ItemFormDialog() {
     } finally {
       setAnalyzing(false);
     }
+    return found;
   }, []);
 
-  /** Press & style a photo: AI edit when available, then on-device studio framing. */
-  const toStudio = async (dataUrl: string): Promise<{ dataUrl: string; blob: Blob; mode: "ai" | "studio" }> => {
-    const hint = getCategory(draft.category).label.replace(/s$/, "").toLowerCase();
-    const ai = await aiPressAndStyle(dataUrl, hint);
-    const cleaned = await studioClean(ai ?? dataUrl);
-    return { dataUrl: cleaned.dataUrl, blob: cleaned.blob, mode: ai ? "ai" : "studio" };
+  /**
+   * Iron & style a photo with AI (falls back to on-device cleanup and says why).
+   * The hint tells the AI what the piece is. It never guesses from the untouched default category,
+   * or a hijab could be "ironed" into a shirt.
+   */
+  const toStudio = async (dataUrl: string, known?: { category?: string; name?: string }) => {
+    const chosen = draft.name || editingItem || presetCategory || draft.category !== blank().category;
+    const category = known?.category ?? (chosen ? draft.category : undefined);
+    const def = category ? getCategory(category) : undefined;
+    const label = def ? def.label.replace(/s$/, "").toLowerCase() : undefined;
+    const name = known?.name ?? draft.name;
+    const hint = [name, label && !name.toLowerCase().includes(label) ? `(${label})` : ""].filter(Boolean).join(" ").trim() || undefined;
+    return pressPhoto(dataUrl, hint, def?.slot);
+  };
+
+  const reportPress = (st: Awaited<ReturnType<typeof toStudio>>) => {
+    if (st.mode === "ai") toast.success("Ironed & styled by RR AI", { description: "Wrinkles steamed out, neatly shaped on a studio backdrop." });
+    else toast.warning("Not ironed", { description: PRESS_FAILURE_COPY[st.reason ?? "error"], duration: 9000 });
   };
 
   const addFiles = async (files: FileList | File[]) => {
@@ -128,14 +143,16 @@ export function ItemFormDialog() {
       const original = await compressImage(file);
       let finalUrl = original.dataUrl;
       blobs.current.set(original.dataUrl, original.blob);
+      // Recognize first (on the original photo) so the AI irons it as what it really is.
+      const known = idx === 0 && firstBatch ? await runRecognition(original.dataUrl, true) : undefined;
       if (studioOn) {
         setPressing(true);
         try {
-          const st = await toStudio(original.dataUrl);
+          const st = await toStudio(original.dataUrl, known);
           blobs.current.set(st.dataUrl, st.blob);
           originals.current.set(st.dataUrl, original.dataUrl);
           finalUrl = st.dataUrl;
-          if (idx === 0) toast.success(st.mode === "ai" ? "Pressed & styled by RR AI" : "Studio-cleaned", { description: st.mode === "ai" ? "Wrinkles removed, centered on a studio backdrop." : "Background cleaned, centered and color-balanced." });
+          if (idx === 0) reportPress(st);
         } catch {
           // keep the original if cleanup fails
         } finally {
@@ -143,7 +160,6 @@ export function ItemFormDialog() {
         }
       }
       setDraft((d) => ({ ...d, images: [...d.images, finalUrl].slice(0, 8) }));
-      if (idx === 0) void runRecognition(finalUrl, firstBatch);
     }
   };
 
@@ -161,13 +177,15 @@ export function ItemFormDialog() {
       setDraft((d) => ({ ...d, images: d.images.map((x, j) => (j === i ? cached : x)) }));
       return;
     }
-    if (!src.startsWith("data:")) return;
     setPressing(true);
     try {
-      const st = await toStudio(src);
+      const st = await toStudio(await urlToDataUrl(src));
+      reportPress(st);
       blobs.current.set(st.dataUrl, st.blob);
       originals.current.set(st.dataUrl, src);
       setDraft((d) => ({ ...d, images: d.images.map((x, j) => (j === i ? st.dataUrl : x)) }));
+    } catch {
+      toast.error("Couldn't load that photo to iron it");
     } finally {
       setPressing(false);
     }
@@ -252,7 +270,7 @@ export function ItemFormDialog() {
                 {(analyzing || pressing) && (
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-white/70 backdrop-blur-sm">
                     <motion.div className="absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-aqua/50 to-transparent" animate={{ y: ["-20%", "420%"] }} transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }} />
-                    <AiThinking messages={pressing ? ["Steaming out wrinkles", "Pressing the fabric", "Centering your piece", "Setting the studio light"] : undefined} />
+                    <AiThinking messages={pressing ? ["Steaming out wrinkles", "Ironing the fabric", "Shaping sleeves & hem", "Setting the studio light", "Almost perfect, up to a minute"] : ["Recognizing your piece", "Reading colors & fabric"]} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -260,10 +278,10 @@ export function ItemFormDialog() {
             <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => e.target.files && addFiles(e.target.files)} aria-label="Upload photos" />
             <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white/60 px-3.5 py-2.5">
               <span className="text-xs">
-                <span className="flex items-center gap-1.5 font-semibold text-ink"><Wand2 className="size-3.5 text-emerald-deep" /> Press &amp; style photos</span>
-                <span className="text-ink-muted">Clean backdrop, centered, wrinkle-free</span>
+                <span className="flex items-center gap-1.5 font-semibold text-ink"><Wand2 className="size-3.5 text-emerald-deep" /> Iron &amp; style with AI</span>
+                <span className="text-ink-muted">Wrinkle-free, neatly shaped, studio backdrop</span>
               </span>
-              <Switch label="Press and style photos" checked={studioOn} onChange={setStudioOn} />
+              <Switch label="Iron and style photos with AI" checked={studioOn} onChange={setStudioOn} />
             </label>
             {draft.images.length > 0 && (
               <div className="mt-3 flex gap-2 overflow-x-auto scrollbar-none">
@@ -274,11 +292,9 @@ export function ItemFormDialog() {
                     <button type="button" onClick={() => set("images", draft.images.filter((_, j) => j !== i))} className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-white/90" aria-label={`Remove photo ${i + 1}`}>
                       <X className="size-3" />
                     </button>
-                    {src.startsWith("data:") && (
-                      <button type="button" onClick={() => toggleStudio(i)} disabled={pressing} className="absolute inset-x-0.5 bottom-0.5 rounded-md bg-ink/75 py-0.5 text-[0.55rem] font-semibold text-white" aria-label={originals.current.has(src) ? `Show original photo ${i + 1}` : `Press and style photo ${i + 1}`}>
-                        {originals.current.has(src) ? "Original" : "Studio"}
-                      </button>
-                    )}
+                    <button type="button" onClick={() => toggleStudio(i)} disabled={pressing} className="absolute inset-x-0.5 bottom-0.5 rounded-md bg-ink/75 py-0.5 text-[0.55rem] font-semibold text-white" aria-label={originals.current.has(src) ? `Show original photo ${i + 1}` : `Iron photo ${i + 1} with AI`}>
+                      {originals.current.has(src) ? "Original" : "Iron ✦"}
+                    </button>
                   </div>
                 ))}
               </div>

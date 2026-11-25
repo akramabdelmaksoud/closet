@@ -8,6 +8,7 @@ import type {
   CategoryDef,
   ChatMessage,
   ClothingItem,
+  DailyLook,
   Moodboard,
   Outfit,
   OutfitSchedule,
@@ -17,6 +18,7 @@ import type {
 import { encodeShare, uid } from "@/lib/utils";
 import { buildDemoCloset, withSeedImage } from "./demo-seed";
 import { buildSharePayload, type RecommendationLog, type Repo } from "./repo";
+import { audienceOf } from "@/lib/profile/traits";
 
 interface LocalDb {
   profile: Profile;
@@ -106,11 +108,26 @@ function upsert<T extends { id: string }>(list: T[], item: T): T[] {
   return next;
 }
 
+/* Daily Look photos live in their own IndexedDB key (as Blobs) so the main db stays small. */
+const LOOKS_KEY = "rr-daily-looks";
+type StoredLook = { id: string; date: string; createdAt: string; photo: Blob };
+const lookUrls = new Map<string, string>();
+const lookUrl = (l: StoredLook) => {
+  if (!lookUrls.has(l.id)) lookUrls.set(l.id, URL.createObjectURL(l.photo));
+  return lookUrls.get(l.id)!;
+};
+const toLook = (l: StoredLook): DailyLook => ({ id: l.id, date: l.date, createdAt: l.createdAt, imageUrl: lookUrl(l) });
+
+/** Hijab styling follows the personal profile once one is chosen. */
+function withHijab(p: Profile): Profile {
+  return p.traits ? { ...p, wearsHijab: p.traits.gender === "female" && p.traits.modesty === "hijab" } : { ...p, wearsHijab: p.wearsHijab !== false };
+}
+
 export function createLocalRepo(): Repo {
   return {
     mode: "local",
-    async getProfile() { await ready(); return db().profile; },
-    async updateProfile(p) { await ready(); patch((s) => ({ profile: { ...s.profile, ...p } })); return db().profile; },
+    async getProfile() { await ready(); return withHijab(db().profile); },
+    async updateProfile(p) { await ready(); patch((s) => ({ profile: withHijab({ ...s.profile, ...p }) })); return withHijab(db().profile); },
     async getSettings() { await ready(); return db().settings; },
     async updateSettings(p) { await ready(); patch((s) => ({ settings: { ...s.settings, ...p } })); return db().settings; },
 
@@ -187,18 +204,31 @@ export function createLocalRepo(): Repo {
       patch((s) => ({ notifications: s.notifications.map((n) => ({ ...n, readAt: n.readAt ?? now })) }));
     },
 
+    async listDailyLooks() {
+      const looks = (await get<StoredLook[]>(LOOKS_KEY)) ?? [];
+      return looks.sort((a, b) => b.date.localeCompare(a.date)).map(toLook);
+    },
+    async addDailyLook(date, photo) {
+      const looks = (await get<StoredLook[]>(LOOKS_KEY)) ?? [];
+      if (looks.some((l) => l.date === date)) throw new Error("You've already posted today's look.");
+      const look: StoredLook = { id: uid(), date, createdAt: new Date().toISOString(), photo };
+      await set(LOOKS_KEY, [...looks, look]);
+      return toLook(look);
+    },
+
     async logRecommendation(rec) {
       await ready();
       patch((s) => ({ recommendations: [{ ...rec, id: uid(), createdAt: new Date().toISOString() }, ...s.recommendations].slice(0, 100) }));
     },
     async seedDemo(opts) {
       await ready();
-      const { items, outfits, schedules } = buildDemoCloset({ hijab: opts?.hijab ?? !!db().profile.wearsHijab });
+      const { items, outfits, schedules } = buildDemoCloset({ hijab: opts?.hijab, audience: opts?.audience ?? audienceOf(withHijab(db().profile)) });
       patch((s) => ({ items: [...items, ...s.items], outfits: [...outfits, ...s.outfits], schedules: [...schedules, ...s.schedules] }));
     },
     async resetAll() {
       await ready();
       useLocalDb.setState(initial(), true);
+      await del(LOOKS_KEY);
     },
   };
 }

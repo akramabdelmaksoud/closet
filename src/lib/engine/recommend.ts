@@ -19,6 +19,16 @@ import type {
   StyleType,
 } from "@/lib/types";
 import { HARMONY_COPY, colorName, paletteHarmony, paletteSimilarity } from "./color";
+import { covers, hijabCheck, outfitHijabCheck, type CoverNeed } from "./modesty";
+import { personalFit } from "./personal";
+import { WOMEN_ONLY_CATEGORIES } from "@/lib/profile/traits";
+
+/** Modest (coverage-checked) styling — on for hijab and "modest" profiles. */
+const isModest = (ctx: RecommendationContext) => !!ctx.modest || !!ctx.hijab;
+/** Hijab styling: modest + a coordinated hijab in every look. */
+const isHijab = (ctx: RecommendationContext) => ctx.hijab ?? !!ctx.modest;
+/** Pieces this person would never be offered (men never get dresses, hijabs, heels…). */
+const genderAllows = (ctx: RecommendationContext, i: Pick<ClothingItem, "category">) => ctx.gender !== "male" || !WOMEN_ONLY_CATEGORIES.has(i.category);
 
 const WEIGHTS: Record<keyof ScoreBreakdown, number> = {
   color: 0.27,
@@ -105,14 +115,15 @@ function occasionFit(item: ClothingItem, target: number) {
 function styleTargets(ctx: RecommendationContext): StyleType[] {
   if (ctx.style) return [ctx.style];
   const base = ctx.preferredStyles ?? [];
-  return ctx.modest && !base.includes("modest") ? [...base, "modest"] : base;
+  return isModest(ctx) && !base.includes("modest") ? [...base, "modest"] : base;
 }
 
 const COVERAGE: Record<string, number> = { shorts: 0.05, swimwear: 0, "tank-tops": 0.25, leggings: 0.45, "t-shirts": 0.75, sandals: 0.85 };
 
 /** How much an item covers (0–1) for modest, hijab-friendly styling. */
-export function modestCoverage(item: Pick<ClothingItem, "category" | "tags" | "styles">): number {
-  const tags = item.tags.map((t) => t.toLowerCase()).join(" ");
+export function modestCoverage(item: Pick<ClothingItem, "category" | "tags" | "styles" | "name">): number {
+  if (!hijabCheck(item).ok) return 0;
+  const tags = [item.name, ...item.tags].map((t) => t.toLowerCase()).join(" ");
   if (/\b(mini|sleeveless|crop|cropped|strapless|backless|sheer|bodycon)\b/.test(tags)) return 0.2;
   if (/\b(maxi|long sleeve|long-sleeve|modest|loose)\b/.test(tags)) return 1;
   if (item.category === "abayas" || item.category === "hijabs" || item.styles.includes("modest")) return 1;
@@ -201,13 +212,17 @@ export function scoreOutfit(items: ClothingItem[], ctx: RecommendationContext): 
   let color = harmony.score;
   if (ctx.paletteBias?.length) color = color * 0.6 + paletteSimilarity(palette, ctx.paletteBias) * 0.4;
 
-  const modesty = ctx.modest ? outfitModesty(core) : 1;
+  const modest = isModest(ctx);
+  const hijabMode = isHijab(ctx);
+  const modesty = modest ? outfitModesty(core) : 1;
+  const verdict = modest ? outfitHijabCheck(wearable) : { ok: true, problems: [] as string[], unmet: [] };
+  const personal = personalFit(wearable, ctx.traits);
   const styleScore = weighted((i) => styleFit(i, targets));
   const breakdown: ScoreBreakdown = {
     color,
     season: weighted((i) => seasonFit(i, season)),
     occasion: weighted((i) => occasionFit(i, target)),
-    style: ctx.modest ? styleScore * 0.5 + modesty * 0.5 : styleScore,
+    style: (modest ? styleScore * 0.5 + modesty * 0.5 : styleScore) * (ctx.traits ? 0.72 : 1) + (ctx.traits ? personal.score * 0.28 : 0),
     weather: weatherFit(wearable, ctx),
     balance: balanceFit(core.length ? core : wearable),
   };
@@ -225,12 +240,15 @@ export function scoreOutfit(items: ClothingItem[], ctx: RecommendationContext): 
   const feels = ctx.weather?.feelsLikeC;
   if (feels != null && feels < 14 && !slots.has("outer")) missing.push("A warm layer");
   if (!slots.has("bag") && hasBase) missing.push("A bag to finish");
-  if (ctx.modest && !hijab && hasBase) missing.push("A hijab to coordinate");
-  if (ctx.modest && modesty < 0.7) missing.push("A longer layer for coverage");
+  if (hijabMode && !hijab && hasBase) missing.push("A hijab to coordinate");
+  if (ctx.gender === "male") for (const i of wearable) if (!genderAllows(ctx, i)) missing.unshift(`${i.name} isn't part of your style profile`);
+  for (const p of verdict.problems) if (!missing.includes(p)) missing.unshift(p);
+  if (modest && verdict.ok && modesty < 0.7) missing.push("A longer layer for coverage");
 
   let raw = (Object.keys(WEIGHTS) as (keyof ScoreBreakdown)[]).reduce((s, k) => s + breakdown[k] * WEIGHTS[k], 0);
   if (!hasBase) raw *= 0.75;
-  if (ctx.modest && modesty < 0.6) raw *= 0.7;
+  if (modest && modesty < 0.6) raw *= 0.7;
+  if (!verdict.ok) raw *= 0.45;
   if (!slots.has("shoes")) raw *= 0.92;
   const score = Math.round(Math.max(0, Math.min(99, raw * 100 + (hasBase && slots.has("shoes") ? 3 : 0))));
 
@@ -250,7 +268,8 @@ export function scoreOutfit(items: ClothingItem[], ctx: RecommendationContext): 
   }
   if (ctx.weather && breakdown.weather >= 0.82) reasons.push(`Weather-ready for ${Math.round(ctx.weather.feelsLikeC)}° and ${ctx.weather.condition.toLowerCase()}`);
   if (breakdown.balance >= 0.85) reasons.push("Balanced proportions with a single focal point");
-  if (ctx.modest && modesty >= 0.85) reasons.push("Modest, hijab-friendly coverage");
+  if (modest && verdict.ok && modesty >= 0.85) reasons.push(hijabMode ? "Hijab-checked: long sleeves, full coverage" : "Modesty-checked: long sleeves, full coverage");
+  for (const r of personal.reasons) reasons.push(r);
   if (hijab) {
     const others = wearable.filter((i) => i !== hijab).map((i) => i.primaryColor);
     if (paletteHarmony([...others, hijab.primaryColor]).score >= 0.82) reasons.push(`${colorName(hijab.primaryColor)} hijab tone-matched to the palette`);
@@ -298,9 +317,11 @@ export function generateOutfits(wardrobe: ClothingItem[], ctx: RecommendationCon
   const target = occasionTarget(ctx.occasion, ctx.style);
   const targets = styleTargets(ctx);
   const bans = new Set(OCCASION_BANS[ctx.occasion] ?? []);
-  if (ctx.modest) for (const c of ["shorts", "swimwear", "tank-tops"]) bans.add(c);
   const exclude = new Set(ctx.excludeIds ?? []);
   const anchor = ctx.anchorId ? wardrobe.find((i) => i.id === ctx.anchorId) : undefined;
+  const modest = isModest(ctx);
+  // A piece that fails the hijab check (or isn't for this person) can't be styled — not even as the hero piece.
+  if (anchor && ((modest && !hijabCheck(anchor).ok) || !genderAllows(ctx, anchor))) return [];
   const anchorSlot = anchor ? itemSlot(anchor) : undefined;
   const jitter = () => (variety ? (Math.random() - 0.5) * variety * 0.25 : 0);
 
@@ -308,10 +329,10 @@ export function generateOutfits(wardrobe: ClothingItem[], ctx: RecommendationCon
     (i) =>
       !NON_OUTFIT_CATEGORIES.has(i.category) &&
       !exclude.has(i.id) &&
-      (i.id === anchor?.id ||
-        (!bans.has(i.category) &&
-          // Hijab styling: mini / sleeveless / sheer garments are never proposed.
-          !(ctx.modest && ["top", "bottom", "dress"].includes(itemSlot(i)) && modestCoverage(i) < 0.5))),
+      // Hijab / modesty check: mini / sleeveless / sheer / shorts are never proposed.
+      (!modest || hijabCheck(i).ok) &&
+      genderAllows(ctx, i) &&
+      (i.id === anchor?.id || !bans.has(i.category)),
   );
   const bySlot = new Map<Slot, ClothingItem[]>();
   for (const i of eligible) {
@@ -351,11 +372,19 @@ export function generateOutfits(wardrobe: ClothingItem[], ctx: RecommendationCon
 
   type Candidate = { core: ClothingItem[]; result: OutfitScore; value: number };
   const candidates: Candidate[] = [];
+  const allOuters = bySlot.get("outer") ?? [];
   for (const base of bases) {
+    // Short sleeves or fitted bottoms are only proposed with a layer that covers them.
+    const needs = new Set<CoverNeed>(modest ? base.flatMap((i) => hijabCheck(i).needs).filter((n) => !base.some((b) => covers(b, n))) : []);
+    const baseOuters: (ClothingItem | null)[] = needs.size
+      ? (anchorSlot === "outer" ? [anchor!] : allOuters).filter((o) => [...needs].every((n) => covers(o, n)))
+      : outerOpts;
+    if (!baseOuters.length) continue;
     for (const sh of shoeOpts) {
-      for (const o of outerOpts) {
+      for (const o of baseOuters) {
         const core = [o, ...base, sh].filter(Boolean) as ClothingItem[];
         const result = scoreOutfit(core, ctx);
+        if (modest && !outfitHijabCheck(core).ok) continue;
         candidates.push({ core, result, value: result.score + jitter() * 40 });
       }
     }
@@ -381,10 +410,11 @@ export function generateOutfits(wardrobe: ClothingItem[], ctx: RecommendationCon
     for (const it of pick.core) usage.set(it.id, (usage.get(it.id) ?? 0) + 1);
   }
 
-  return chosen.map((c, idx) => {
+  return chosen.flatMap((c, idx) => {
     const full = accessorize(c.core, eligible, ctx, anchor, season, target, targets);
+    if (modest && !outfitHijabCheck(full).ok) return [];
     const result = scoreOutfit(full, ctx);
-    return {
+    return [{
       id: `gen-${idx}-${full.map((i) => i.id.slice(0, 4)).join("")}`,
       title: outfitTitle(ctx.occasion, full, idx),
       itemIds: sortBySlot(full).map((i) => i.id),
@@ -394,7 +424,7 @@ export function generateOutfits(wardrobe: ClothingItem[], ctx: RecommendationCon
       missing: result.missing,
       occasion: ctx.occasion,
       style: ctx.style ?? null,
-    };
+    }];
   });
 }
 
@@ -432,12 +462,12 @@ function accessorize(
   };
   const w = ctx.weather;
   const hasSeparates = core.some((i) => itemSlot(i) === "bottom");
-  if (ctx.modest) pickBest("hijab");
+  if (isHijab(ctx)) pickBest("hijab");
   pickBest("bag");
   pickBest("jewelry", ctx.occasion === "dinner" ? 2 : 1);
   if (ctx.occasion === "work" || ctx.occasion === "everyday" || ctx.occasion === "travel") pickBest("watch");
   if (hasSeparates && target >= 3) pickBest("belt");
-  if (!ctx.modest && ((w?.feelsLikeC ?? 20) < 10 || season === "winter")) pickBest("scarf");
+  if (!isHijab(ctx) && ((w?.feelsLikeC ?? 20) < 10 || season === "winter")) pickBest("scarf");
   if (w ? w.isDay && (w.uvIndex >= 4 || w.code <= 1) && w.feelsLikeC > 12 : season === "summer") pickBest("eyewear");
   if (ctx.occasion === "dinner" || ctx.occasion === "work") pickBest("fragrance");
   if (anchor && !taken.has(anchor.id)) out.push(anchor);

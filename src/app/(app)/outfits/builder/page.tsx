@@ -19,6 +19,7 @@ import { useItems, useOutfits, useProfile, useSaveOutfit, useSaveSchedule, useSe
 import { shareOutfit } from "@/lib/share";
 import type { CategoryGroup, ClothingItem, Occasion, Outfit, Slot, StyleType } from "@/lib/types";
 import { cn, todayISO, uid } from "@/lib/utils";
+import { personalContext } from "@/lib/profile/traits";
 
 const MULTI_SLOTS: Slot[] = ["jewelry", "other"];
 const CANVAS_SLOTS: Slot[] = ["hijab", "outer", "top", "dress", "bottom", "shoes", "bag", "jewelry", "watch", "belt", "scarf", "eyewear", "fragrance"];
@@ -74,8 +75,8 @@ function Builder() {
 
   const chosen = useMemo(() => selected.map((id) => items.find((i) => i.id === id)).filter((x): x is ClothingItem => !!x), [selected, items]);
   const result = useMemo(
-    () => scoreOutfit(chosen, { occasion, style: style || null, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, weather, hemisphere: settings?.hemisphere }),
-    [chosen, occasion, style, profile?.preferredStyles, profile?.wearsHijab, weather, settings?.hemisphere],
+    () => scoreOutfit(chosen, { occasion, style: style || null, ...personalContext(profile), weather, hemisphere: settings?.hemisphere }),
+    [chosen, occasion, style, profile, weather, settings?.hemisphere],
   );
 
   const add = (id: string) => {
@@ -106,7 +107,7 @@ function Builder() {
 
   const autoComplete = () => {
     const anchor = chosen[0];
-    const [best] = generateOutfits(items, { occasion, style: style || null, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, weather, anchorId: anchor?.id ?? null, hemisphere: settings?.hemisphere }, { count: 1 });
+    const [best] = generateOutfits(items, { occasion, style: style || null, ...personalContext(profile), weather, anchorId: anchor?.id ?? null, hemisphere: settings?.hemisphere }, { count: 1 });
     if (best) {
       setSelected(best.itemIds);
       toast.success("RR AI completed your look", { description: `${best.score}/100 match` });

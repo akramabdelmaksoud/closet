@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/supabase/api-auth";
 import { chatRequestSchema, composeFallback, systemPrompt } from "@/lib/ai/stylist";
 import { CHAT_MODEL, getOpenAI, isOpenAIConfigured } from "@/lib/ai/openai";
 
@@ -22,6 +23,8 @@ function streamText(text: string) {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireUser();
+  if (denied) return denied;
   let body: unknown;
   try {
     body = await req.json();

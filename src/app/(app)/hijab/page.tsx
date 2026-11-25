@@ -18,6 +18,7 @@ import { useItems, useProfile, useSettings, useWeather } from "@/lib/hooks/queri
 import { useUi } from "@/lib/store/ui";
 import type { ClothingItem, Occasion } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { personalContext } from "@/lib/profile/traits";
 
 export default function HijabStudioPage() {
   const { data: items = [] } = useItems();
@@ -34,16 +35,16 @@ export default function HijabStudioPage() {
 
   const today = useMemo(() => {
     if (!items.length) return null;
-    const [look] = generateOutfits(items, { occasion, modest: true, preferredStyles: profile?.preferredStyles, weather, hemisphere: settings?.hemisphere }, { count: 1 });
+    const [look] = generateOutfits(items, { occasion, ...personalContext(profile), modest: true, hijab: true, weather, hemisphere: settings?.hemisphere }, { count: 1 });
     if (!look) return null;
     const pieces = look.itemIds.map((id) => items.find((i) => i.id === id)).filter((x): x is ClothingItem => !!x);
     const hijab = pieces.find((i) => itemSlot(i) === "hijab") ?? null;
     const colors = pieces.filter((i) => itemSlot(i) !== "hijab").map((i) => i.primaryColor);
-    return { look, pieces, hijab, shades: suggestHijabShades(colors, 4) };
-  }, [items, occasion, profile?.preferredStyles, weather, settings?.hemisphere]);
+    return { look, pieces, hijab, shades: suggestHijabShades(colors, 4, profile?.traits?.undertone) };
+  }, [items, occasion, profile, weather, settings?.hemisphere]);
 
   const matchItem = garments.find((g) => g.id === matchId) ?? null;
-  const matchShades = useMemo(() => (matchItem ? suggestHijabShades(matchItem.colors.length ? matchItem.colors : [matchItem.primaryColor], 8) : []), [matchItem]);
+  const matchShades = useMemo(() => (matchItem ? suggestHijabShades(matchItem.colors.length ? matchItem.colors : [matchItem.primaryColor], 8, profile?.traits?.undertone) : []), [matchItem, profile?.traits?.undertone]);
   const matchOwn = useMemo(() => (matchItem ? rankOwnHijabs(hijabs, [matchItem.primaryColor]).slice(0, 4) : []), [matchItem, hijabs]);
   const drape = drapeKey ? DRAPE_STYLES.find((d) => d.key === drapeKey)! : drapeFor(occasion);
   const fabric = fabricFor(weather?.feelsLikeC);

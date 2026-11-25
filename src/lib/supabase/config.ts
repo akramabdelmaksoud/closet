@@ -10,6 +10,8 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:30
 export const PROTECTED_PREFIXES = [
   "/home",
   "/hijab",
+  "/streak",
+  "/rate",
   "/wardrobe",
   "/closet",
   "/stylist",

@@ -3,6 +3,7 @@ import type {
   CategoryDef,
   ChatMessage,
   ClothingItem,
+  DailyLook,
   Moodboard,
   Outfit,
   OutfitSchedule,
@@ -10,6 +11,7 @@ import type {
   Settings,
 } from "@/lib/types";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { Audience } from "@/lib/profile/traits";
 
 export interface RecommendationLog {
   kind: string;
@@ -67,8 +69,12 @@ export interface Repo {
   addNotification(n: Omit<AppNotification, "id" | "createdAt">): Promise<void>;
   markNotificationsRead(): Promise<void>;
 
+  /** Daily Look streak — photos come only from the live camera. */
+  listDailyLooks(): Promise<DailyLook[]>;
+  addDailyLook(date: string, photo: Blob): Promise<DailyLook>;
+
   logRecommendation(rec: RecommendationLog): Promise<void>;
-  seedDemo(opts?: { hijab?: boolean }): Promise<void>;
+  seedDemo(opts?: { hijab?: boolean; audience?: Audience }): Promise<void>;
   resetAll(): Promise<void>;
 }
 

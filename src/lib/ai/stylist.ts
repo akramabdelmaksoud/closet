@@ -15,6 +15,10 @@ export const chatRequestSchema = z.object({
   context: z.object({
     name: z.string().max(80).optional(),
     hijab: z.boolean().default(false),
+    /** hijab · modest · women · men — decides the styling rules. */
+    audience: z.enum(["hijab", "modest", "women", "men"]).default("hijab"),
+    /** Short respectful description: gender, age, height, body shape, skin tone/undertone, fit. */
+    about: z.string().max(400).optional(),
     intent: z.string().max(40),
     occasion: z.string().max(40).optional(),
     style: z.string().max(60).optional(),
@@ -69,19 +73,49 @@ export function systemPrompt(ctx: StylistContext) {
     "icy 'cool blue', poetcore (chunky knits, worn blazers, aged leather satchels), 'Glamoratti' 80s-luxury",
     "maximalism, lace details, oversized suede and a single electric-blue accent. Mention a trend only when",
     "the client's own pieces can genuinely express it.",
-    ...(ctx.hijab
+    ...audienceRules(ctx.audience),
+    ...(ctx.about
       ? [
-          "IMPORTANT: The client wears hijab. Always style modestly and hijab-first: loose silhouettes, long sleeves,",
-          "full-length or maxi hems, layering (cardigans, blazers, abayas over shorter pieces). Recommend a hijab color",
-          "and fabric that flatters the outfit (tonal or a neutral that frames the face; satin/chiffon for evening,",
-          "jersey/modal for day, lightweight cotton or chiffon in heat, wool-blend in cold) and a drape style",
-          "(classic wrap, loose drape, turban-style for casual). Never suggest sleeveless, cropped, mini or sheer",
-          "pieces without a covering layer. Treat this with warmth and respect.",
+          `About the client: ${ctx.about}. Use this to flatter them — color near the face for their undertone, proportions`,
+          "for their height and body shape, and their preferred fit. Speak only positively about their body; never mention",
+          "weight, size or 'flaws'. Frame everything as what will look great, not what to hide.",
         ]
       : []),
     "",
     `Client context (JSON): ${JSON.stringify(ctx)}`,
   ].join("\n");
+}
+
+/** Styling rules for each kind of client. The hijab rules are strict and non-negotiable. */
+export function audienceRules(audience: StylistContext["audience"]): string[] {
+  const MODEST_CORE = [
+    "Every outfit, piece, trend or shopping suggestion must be modest: long sleeves to the wrist, loose non-clingy",
+    "silhouettes, full-length or maxi hems (ankle-length skirts, dresses, wide-leg trousers), opaque fabrics, high necklines.",
+    "NEVER suggest or mention as an option: shorts, mini or knee-length skirts/dresses, sleeveless, strapless, cap- or",
+    "short-sleeve pieces worn alone, crop tops, tank tops, slip dresses, bodycon, sheer or mesh, low necklines, slits,",
+    "backless pieces, skinny jeans or leggings worn alone, or swimwear. Short-sleeve tops only under a long-sleeve layer.",
+    "If the client asks for something that isn't modest, kindly offer a modest alternative. Never describe bare arms,",
+    "legs or skin (no 'push up the sleeves', 'show some leg', 'bare shoulders').",
+  ];
+  switch (audience) {
+    case "hijab":
+      return [
+        "IMPORTANT — HIJAB CHECK (non-negotiable): The client wears hijab.",
+        ...MODEST_CORE,
+        "The hijab covers the hair, neck and chest; never suggest showing hair. Recommend a hijab color and fabric that",
+        "flatters the outfit (tonal or a neutral that frames the face; satin/chiffon for evening, jersey/modal for day,",
+        "cotton or chiffon in heat, wool-blend in cold) and a drape style. Treat this with warmth and respect.",
+      ];
+    case "modest":
+      return ["IMPORTANT — MODESTY CHECK (non-negotiable): The client dresses modestly and does not wear hijab.", ...MODEST_CORE];
+    case "men":
+      return [
+        "The client is a man. Style menswear only — never suggest dresses, skirts, heels, blouses, hijabs or womenswear.",
+        "Speak like a top menswear stylist: fit and tailoring, proportions, fabric quality, shoe and belt matching.",
+      ];
+    default:
+      return ["The client is a woman who is open to all styles. Keep suggestions tasteful and elegant."];
+  }
 }
 
 const pick = <T,>(arr: T[], seed: number) => arr[Math.abs(seed) % arr.length];
@@ -134,22 +168,22 @@ export function composeFallback(ctx: StylistContext, lastUser: string): string {
       const pieces = o.pieces.map((p) => `• ${p}`).join("\n");
       const why = o.reasons.slice(0, 3).map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join("; ");
       const tips = [
-        "Half-tuck the top to define the waist and lengthen the leg.",
-        "Push the sleeves to the forearm — it reads instantly more relaxed and intentional.",
+        "Let the top fall loose over the waistband — a relaxed, modest line that still looks polished.",
+        "Layer a longline cardigan over the look for soft, elongated coverage.",
         "Keep jewelry to one metal so the palette stays serene.",
         "Let the bag be the darkest element; it anchors the whole silhouette.",
         "A spritz of fragrance on the wrists and nape completes the ritual.",
-        "Drape the outer layer over the shoulders for evening — effortless polish.",
+        "Choose a hijab one shade lighter than your outer layer — it brightens the face.",
       ];
       const hijabTips = [
         "Drape the hijab loosely at the shoulders so it frames the face and softens the tailoring.",
         "Pin the hijab at the side and let one end fall over the shoulder — polished and effortless.",
         "Tone the hijab with your bag or shoes so the whole look reads as one intentional palette.",
-        "For evening, switch to satin or chiffon and add a single statement earring peeking at the drape.",
+        "For evening, switch to satin or chiffon and add a single jeweled brooch where the drape is pinned.",
         "Tuck the hijab neatly into the collar of the outer layer for a clean, elongated line.",
       ];
       const missing = o.missing.length ? `\n\nTo perfect it: ${o.missing.join(", ").toLowerCase()}.` : "";
-      return `${opener}\n${pieces}\n\n**${o.score}/100** — ${why}.\n\n*Styling note:* ${pick(ctx.hijab ? hijabTips : tips, seed)}${missing}`;
+      return `${opener}\n${pieces}\n\n**${o.score}/100** — ${why}.\n\n*Styling note:* ${pick(ctx.audience === "hijab" ? [...hijabTips, ...tips] : tips.filter((t) => !/hijab/i.test(t)), seed)}${missing}`;
     }
   }
 

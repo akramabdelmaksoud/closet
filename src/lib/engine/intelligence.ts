@@ -4,6 +4,8 @@
  */
 import { getCategory } from "@/lib/constants/categories";
 import type { ClothingItem, Season } from "@/lib/types";
+import { hijabCheck, isHijabFriendly } from "./modesty";
+import type { Audience } from "@/lib/profile/traits";
 import { colorFamily, colorName, hexToHsl, isNeutral, type ColorFamily } from "./color";
 
 export interface Essential {
@@ -16,23 +18,58 @@ export interface Essential {
 
 const lightness = (hex: string) => hexToHsl(hex).l;
 
-const ESSENTIALS: { key: string; label: string; why: string; test: (i: ClothingItem) => boolean }[] = [
-  { key: "white-shirt", label: "Crisp white shirt", why: "The most versatile top in any wardrobe — tucks into everything.", test: (i) => ["shirts", "blouses"].includes(i.category) && lightness(i.primaryColor) > 0.86 },
+type EssentialDef = { key: string; label: string; why: string; test: (i: ClothingItem) => boolean };
+
+/** Hijab essentials — every piece suggested here passes the hijab check. */
+const HIJAB_ESSENTIALS: { key: string; label: string; why: string; test: (i: ClothingItem) => boolean }[] = [
+  { key: "neutral-hijab", label: "Neutral everyday hijab", why: "Ivory, nude or taupe frames the face and goes with every outfit.", test: (i) => i.category === "hijabs" && isNeutral(i.primaryColor) },
+  { key: "black-hijab", label: "Black or navy hijab", why: "Sleek, polished and the easiest match for work and evenings.", test: (i) => i.category === "hijabs" && lightness(i.primaryColor) < 0.3 },
+  { key: "abaya", label: "Open abaya or long duster", why: "The modest layer that turns any outfit into a covered, elegant look.", test: (i) => i.category === "abayas" || (i.category === "coats" && /long|maxi|duster/i.test(i.name)) },
+  { key: "white-shirt", label: "Long-sleeve white shirt", why: "The most versatile top in any wardrobe — loose, opaque and easy to layer.", test: (i) => ["shirts", "blouses"].includes(i.category) && lightness(i.primaryColor) > 0.86 },
+  { key: "neutral-blazer", label: "Neutral longline blazer", why: "Instantly elevates maxi skirts, dresses and knits.", test: (i) => i.category === "blazers" && isNeutral(i.primaryColor) },
+  { key: "wide-trousers", label: "Wide-leg trousers", why: "Loose, full-length and the backbone of polished modest dressing.", test: (i) => i.category === "trousers" },
+  { key: "maxi-skirt", label: "Maxi skirt", why: "Flowing, full-length and endlessly versatile.", test: (i) => i.category === "skirts" && isHijabFriendly(i) && /maxi|long|floor|ankle/i.test([i.name, ...i.tags].join(" ")) },
+  { key: "maxi-dress", label: "Long-sleeve maxi dress", why: "Your answer to every last-minute invitation.", test: (i) => i.category === "dresses" && isHijabFriendly(i) && !hijabCheck(i).needs.length },
+  { key: "knit", label: "Long cardigan or fine knit", why: "Layering that covers and keeps you warm three seasons a year.", test: (i) => i.category === "sweaters" || i.category === "cardigans" },
+  { key: "coat", label: "Timeless long coat or trench", why: "The first thing people see from October to March.", test: (i) => i.category === "coats" },
+  { key: "white-sneakers", label: "Clean white sneakers", why: "Modern ease with maxi skirts and abayas alike.", test: (i) => i.category === "sneakers" && lightness(i.primaryColor) > 0.8 },
+  { key: "everyday-bag", label: "Structured everyday bag", why: "Finishes the look and carries the day.", test: (i) => i.category === "bags" },
+];
+
+/** Modest (no hijab): the hijab list minus the hijabs themselves. */
+const MODEST_ESSENTIALS: EssentialDef[] = HIJAB_ESSENTIALS.filter((e) => !e.key.endsWith("hijab"));
+
+const WOMEN_ESSENTIALS: EssentialDef[] = [
+  { key: "white-shirt", label: "Crisp white shirt", why: "The most versatile top in any wardrobe.", test: (i) => ["shirts", "blouses"].includes(i.category) && lightness(i.primaryColor) > 0.86 },
   { key: "neutral-blazer", label: "Neutral tailored blazer", why: "Instantly elevates denim, dresses and knits.", test: (i) => i.category === "blazers" && isNeutral(i.primaryColor) },
   { key: "dark-jeans", label: "Dark straight-leg jeans", why: "Dresses up or down, every season.", test: (i) => i.category === "jeans" && lightness(i.primaryColor) < 0.45 },
   { key: "tailored-trousers", label: "Tailored trousers", why: "The backbone of polished work dressing.", test: (i) => i.category === "trousers" },
-  { key: "lbd", label: "Little black (or navy) dress", why: "Your answer to every last-minute invitation.", test: (i) => i.category === "dresses" && lightness(i.primaryColor) < 0.25 },
+  { key: "dark-dress", label: "Black or navy dress", why: "Your answer to every last-minute invitation.", test: (i) => i.category === "dresses" && lightness(i.primaryColor) < 0.25 },
   { key: "knit", label: "Fine-gauge knit", why: "Cashmere or merino layering for three seasons.", test: (i) => i.category === "sweaters" || i.category === "cardigans" },
   { key: "coat", label: "Timeless coat or trench", why: "The first thing people see from October to March.", test: (i) => i.category === "coats" },
   { key: "white-sneakers", label: "Clean white sneakers", why: "Modern ease with tailoring and dresses alike.", test: (i) => i.category === "sneakers" && lightness(i.primaryColor) > 0.8 },
-  { key: "neutral-heels", label: "Neutral heels or flats", why: "Lengthens the leg and works with every palette.", test: (i) => ["heels", "flats"].includes(i.category) && isNeutral(i.primaryColor) },
+  { key: "neutral-heels", label: "Neutral heels or flats", why: "Works with every palette.", test: (i) => ["heels", "flats"].includes(i.category) && isNeutral(i.primaryColor) },
   { key: "everyday-bag", label: "Structured everyday bag", why: "Finishes the look and carries the day.", test: (i) => i.category === "bags" },
-  { key: "watch", label: "Classic watch", why: "Quiet signal of polish.", test: (i) => i.category === "watches" },
-  { key: "fine-jewelry", label: "Everyday fine jewelry", why: "Gold or silver essentials worn on repeat.", test: (i) => getCategory(i.category).slot === "jewelry" },
 ];
 
-export function missingEssentials(items: ClothingItem[]): Essential[] {
-  return ESSENTIALS.map((e) => {
+const MEN_ESSENTIALS: EssentialDef[] = [
+  { key: "white-shirt", label: "White Oxford shirt", why: "Works with suits, chinos and denim alike.", test: (i) => i.category === "shirts" && lightness(i.primaryColor) > 0.86 },
+  { key: "navy-blazer", label: "Navy or charcoal blazer", why: "Instantly sharpens jeans and trousers.", test: (i) => i.category === "blazers" && isNeutral(i.primaryColor) },
+  { key: "dark-jeans", label: "Dark straight-leg jeans", why: "The most versatile trousers you'll own.", test: (i) => i.category === "jeans" && lightness(i.primaryColor) < 0.45 },
+  { key: "chinos", label: "Chinos or tailored trousers", why: "Smart-casual backbone for work and weekends.", test: (i) => i.category === "trousers" },
+  { key: "tee", label: "Quality plain tees", why: "White, black or grey — the base of every casual look.", test: (i) => i.category === "t-shirts" },
+  { key: "knit", label: "Crewneck knit", why: "Layers over shirts and tees for three seasons.", test: (i) => i.category === "sweaters" || i.category === "cardigans" },
+  { key: "coat", label: "Overcoat or trench", why: "Polishes everything underneath in cold weather.", test: (i) => i.category === "coats" },
+  { key: "sneakers", label: "Clean white sneakers", why: "Modern ease with almost everything.", test: (i) => i.category === "sneakers" && lightness(i.primaryColor) > 0.8 },
+  { key: "leather-shoes", label: "Leather loafers or boots", why: "The step up for dinners and the office.", test: (i) => ["flats", "boots"].includes(i.category) },
+  { key: "watch", label: "Classic watch", why: "A quiet signal of polish.", test: (i) => i.category === "watches" },
+  { key: "belt", label: "Leather belt", why: "Match it to your shoes for an instantly put-together look.", test: (i) => i.category === "belts" },
+];
+
+const ESSENTIALS_BY: Record<Audience, EssentialDef[]> = { hijab: HIJAB_ESSENTIALS, modest: MODEST_ESSENTIALS, women: WOMEN_ESSENTIALS, men: MEN_ESSENTIALS };
+
+export function missingEssentials(items: ClothingItem[], audience: Audience = "hijab"): Essential[] {
+  return ESSENTIALS_BY[audience].map((e) => {
     const match = items.find(e.test);
     return { key: e.key, label: e.label, why: e.why, owned: !!match, match };
   });
@@ -52,10 +89,12 @@ export function overusedItems(items: ClothingItem[]) {
   return items.filter((i) => i.wearCount >= threshold).sort((a, b) => b.wearCount - a.wearCount);
 }
 
-export function unusedItems(items: ClothingItem[], now = Date.now()) {
+export function unusedItems(items: ClothingItem[], now = Date.now(), modest = true) {
   const DAY = 86_400_000;
   return items
     .filter((i) => {
+      // Never nudge her to "rediscover" a piece that isn't hijab-friendly.
+      if (modest && !isHijabFriendly(i)) return false;
       const age = (now - new Date(i.createdAt).getTime()) / DAY;
       if (i.wearCount === 0) return age > 14;
       if (!i.lastWornAt) return false;
@@ -149,13 +188,13 @@ export function seasonalGaps(items: ClothingItem[]): SeasonalCoverage[] {
   });
 }
 
-export function closetSummary(items: ClothingItem[]) {
-  const essentials = missingEssentials(items);
+export function closetSummary(items: ClothingItem[], audience: Audience = "hijab") {
+  const essentials = missingEssentials(items, audience);
   return {
     essentials,
     missing: essentials.filter((e) => !e.owned),
     overused: overusedItems(items),
-    unused: unusedItems(items),
+    unused: unusedItems(items, Date.now(), audience === "hijab" || audience === "modest"),
     colorGaps: colorGaps(items),
     seasonal: seasonalGaps(items),
     paletteNames: Array.from(new Set(items.map((i) => colorName(i.primaryColor)))).slice(0, 8),

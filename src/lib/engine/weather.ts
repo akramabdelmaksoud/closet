@@ -37,8 +37,28 @@ export interface LayerAdvice {
 }
 
 /** Translates the forecast into concrete dressing guidance. */
-export function dressingAdvice(w: WeatherSnapshot, opts: { hijab?: boolean } = {}): LayerAdvice {
+/** Wording swaps so advice speaks to the person's own wardrobe. */
+const MEN_SWAPS: Record<string, string> = {
+  "Loose long-sleeve blouse or maxi dress": "Breathable shirt or polo",
+  "Light open abaya or kimono for air-conditioning": "Light overshirt for air-conditioning",
+  "Loose long sleeves in linen or silk": "Linen shirt and light trousers",
+  "Light-colored, breathable maxi lengths": "Light-colored, breathable fabrics",
+  "Long trench, wool blazer or abaya": "Trench, wool blazer or bomber",
+  "Ballet flats": "Loafers",
+  "Espadrilles or open flats": "Espadrilles",
+  "Loafers or flats": "Loafers or derbies",
+  "Low-block heels": "Suede desert boots",
+  "Delicate gold jewelry": "A classic watch",
+};
+const OPEN_SWAPS: Record<string, string> = {
+  "Light open abaya or kimono for air-conditioning": "Light shirt or kimono for air-conditioning",
+  "Long trench, wool blazer or abaya": "Trench, wool blazer or leather jacket",
+};
+
+export function dressingAdvice(w: WeatherSnapshot, opts: { hijab?: boolean; gender?: "female" | "male"; modest?: boolean } = {}): LayerAdvice {
   const advice = baseAdvice(w);
+  const swaps = opts.gender === "male" ? MEN_SWAPS : opts.modest || opts.hijab ? null : OPEN_SWAPS;
+  if (swaps) for (const k of ["layers", "shoes", "accessories"] as const) advice[k] = advice[k].map((x) => swaps[x] ?? x);
   if (opts.hijab) {
     const t = w.feelsLikeC;
     advice.accessories.unshift(
@@ -62,11 +82,11 @@ function baseAdvice(w: WeatherSnapshot): LayerAdvice {
 
   if (t >= 27) {
     headline = "Heat-wave elegance: breathe and float.";
-    layers.push("Linen or silk single layer", "Loose, light-colored fabrics");
+    layers.push("Loose long sleeves in linen or silk", "Light-colored, breathable maxi lengths");
     shoes.push("Leather sandals", "Espadrilles or open flats");
   } else if (t >= 21) {
     headline = "Warm and easy — one beautiful layer.";
-    layers.push("Breathable tee, blouse or day dress", "Optional light shirt for air-conditioning");
+    layers.push("Loose long-sleeve blouse or maxi dress", "Light open abaya or kimono for air-conditioning");
     shoes.push("Ballet flats", "Clean white sneakers", "Sandals");
   } else if (t >= 15) {
     headline = "Mild — the perfect weather for a blazer.";
@@ -74,7 +94,7 @@ function baseAdvice(w: WeatherSnapshot): LayerAdvice {
     shoes.push("Loafers or flats", "Sneakers", "Low-block heels");
   } else if (t >= 8) {
     headline = "Crisp — layer for warmth and texture.";
-    layers.push("Knit over a shirt or tee", "Trench, wool blazer or leather jacket");
+    layers.push("Knit over a long-sleeve shirt", "Long trench, wool blazer or abaya");
     shoes.push("Ankle boots", "Loafers with socks", "Leather sneakers");
   } else if (t >= 0) {
     headline = "Cold — structured warmth in tonal layers.";
@@ -94,8 +114,8 @@ function baseAdvice(w: WeatherSnapshot): LayerAdvice {
     accessories.push("Compact umbrella", "Avoid suede and silk today");
   }
   if (snowy) accessories.push("Grip-sole footwear");
-  if (w.isDay && w.uvIndex >= 4) accessories.push("Sunglasses", "SPF for exposed skin");
-  if (w.windKph >= 30) accessories.push("Secure hair and skip wide-brim hats", "Wind-proof layer");
+  if (w.isDay && w.uvIndex >= 4) accessories.push("Sunglasses", "SPF for your face and hands");
+  if (w.windKph >= 30) accessories.push("Skip wide-brim hats today", "Wind-proof layer");
   if (swing >= 9) layers.push(`Temperature swings ${Math.round(swing)}° today — choose a removable layer`);
   if (!accessories.length) accessories.push("Delicate gold jewelry", "Structured everyday bag");
 

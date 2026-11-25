@@ -1,3 +1,5 @@
+import type { Gender, ProfileTraits } from "@/lib/profile/traits";
+
 export type Season = "spring" | "summer" | "autumn" | "winter" | "all";
 
 export type StyleType =
@@ -103,6 +105,15 @@ export interface OutfitSchedule {
   note?: string | null;
 }
 
+/** A live camera photo taken after getting ready — one per day, counts towards the streak. */
+export interface DailyLook {
+  id: string;
+  /** Local calendar day, YYYY-MM-DD. */
+  date: string;
+  imageUrl: string;
+  createdAt: string;
+}
+
 export interface Moodboard {
   id: string;
   name: string;
@@ -123,6 +134,8 @@ export interface Profile {
   onboarded: boolean;
   /** Hijab styling mode: looks, inspiration and the stylist default to modest, hijab-friendly styling. */
   wearsHijab?: boolean;
+  /** Personal style profile chosen at sign-up (gender, modesty, age, body, skin…). */
+  traits?: ProfileTraits | null;
   email?: string | null;
 }
 
@@ -198,6 +211,11 @@ export interface RecommendationContext {
   excludeIds?: string[];
   date?: Date;
   hemisphere?: "north" | "south";
-  /** Modest / hijab-friendly styling: favors coverage and coordinates a hijab. */
+  /** Modest styling: every piece must pass the coverage (hijab) check. */
   modest?: boolean;
+  /** Hijab styling: modest + coordinates a hijab with every look. Defaults to `modest`. */
+  hijab?: boolean;
+  gender?: Gender;
+  /** Personal traits (body shape, undertone, height, age, fit) used to flatter the wearer. */
+  traits?: ProfileTraits | null;
 }

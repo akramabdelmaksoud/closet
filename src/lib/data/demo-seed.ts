@@ -1,7 +1,8 @@
 import type { CategoryGroup, ClothingItem, Outfit, OutfitSchedule, Pattern, Season, StyleType } from "@/lib/types";
 import { getCategory } from "@/lib/constants/categories";
 import { todayISO, uid } from "@/lib/utils";
-import { CLOSET_IMAGES } from "./image-manifest";
+import { CLOSET_IMAGES, visibleImages } from "./image-manifest";
+import { WOMEN_ONLY_CATEGORIES, type Audience } from "@/lib/profile/traits";
 
 type SeedItem = {
   key: string;
@@ -32,7 +33,6 @@ const SEED: SeedItem[] = [
   { key: "cashmere", name: "Camel Cashmere Crewneck", category: "sweaters", color: "#B98B55", seasons: ["autumn", "winter"], styles: ["quiet-luxury", "old-money"], brand: "Highland Loom", price: 380, wears: 22, lastWornDaysAgo: 5, ageDays: 500, tags: ["cashmere"], favorite: true },
   { key: "cable", name: "Cream Cable Knit", category: "sweaters", color: "#EFE4CC", pattern: "textured", seasons: ["autumn", "winter"], styles: ["old-money", "casual"], brand: "Highland Loom", price: 260, wears: 15, lastWornDaysAgo: 9, ageDays: 420 },
   { key: "hoodie", name: "Heather Grey Hoodie", category: "hoodies", color: "#9A9DA2", seasons: ["autumn", "winter", "spring"], styles: ["streetwear", "casual"], brand: "Sable & Co", price: 95, wears: 19, lastWornDaysAgo: 4, ageDays: 260 },
-  { key: "tank", name: "Ribbed Ice Blue Tank", category: "tank-tops", color: "#CFEFFA", pattern: "textured", seasons: ["summer"], styles: ["casual", "minimalist"], brand: "Côte Studio", price: 55, wears: 3, lastWornDaysAgo: 120, ageDays: 330 },
 
   // Outerwear
   { key: "blazer", name: "Navy Double-Breasted Blazer", category: "blazers", color: "#1C2A4A", seasons: ["spring", "autumn", "winter"], styles: ["old-money", "business", "elegant"], brand: "Atelier Nord", price: 540, wears: 26, lastWornDaysAgo: 7, ageDays: 650, tags: ["tailoring"], favorite: true },
@@ -47,14 +47,11 @@ const SEED: SeedItem[] = [
   { key: "light-jeans", name: "Vintage Light Wash Jeans", category: "jeans", color: "#8AA6C8", seasons: ["spring", "summer"], styles: ["casual", "streetwear"], brand: "Rivet", price: 150, wears: 12, lastWornDaysAgo: 40, ageDays: 380 },
   { key: "trousers", name: "Black Wide-Leg Trousers", category: "trousers", color: "#151515", seasons: ["all"], styles: ["business", "minimalist", "elegant"], brand: "Atelier Nord", price: 260, wears: 29, lastWornDaysAgo: 3, ageDays: 540 },
   { key: "cream-trousers", name: "Cream Pleated Trousers", category: "trousers", color: "#EFE6D2", seasons: ["spring", "summer", "autumn"], styles: ["quiet-luxury", "old-money"], brand: "Maison Lune", price: 310, wears: 11, lastWornDaysAgo: 14, ageDays: 260 },
-  { key: "satin-skirt", name: "Champagne Satin Slip Skirt", category: "skirts", color: "#E4D3B4", seasons: ["spring", "summer", "autumn"], styles: ["elegant", "chic"], brand: "Veridian", price: 190, wears: 8, lastWornDaysAgo: 30, ageDays: 240 },
-  { key: "pleated", name: "Navy Pleated Midi Skirt", category: "skirts", color: "#22345A", seasons: ["autumn", "winter", "spring"], styles: ["modest", "old-money"], brand: "Heritage Mill", price: 230, wears: 1, lastWornDaysAgo: 200, ageDays: 400 },
-  { key: "linen-shorts", name: "Sand Linen Shorts", category: "shorts", color: "#D9C6A5", seasons: ["summer"], styles: ["casual"], brand: "Côte Studio", price: 90, wears: 6, lastWornDaysAgo: 100, ageDays: 330 },
+  { key: "pleated", name: "Navy Pleated Maxi Skirt", category: "skirts", color: "#22345A", seasons: ["autumn", "winter", "spring"], styles: ["modest", "old-money"], brand: "Heritage Mill", price: 230, wears: 1, lastWornDaysAgo: 200, ageDays: 400, tags: ["maxi"] },
 
   // Dresses
-  { key: "lbd", name: "Black Column Dress", category: "dresses", color: "#111111", seasons: ["all"], styles: ["elegant", "minimalist", "contemporary-luxury"], brand: "Maison Lune", price: 620, wears: 10, lastWornDaysAgo: 16, ageDays: 500, tags: ["evening"], favorite: true },
-  { key: "floral-midi", name: "Garden Floral Midi Dress", category: "dresses", color: "#EFE4CC", colors: ["#14B88F", "#246BFD"], pattern: "floral", seasons: ["spring", "summer"], styles: ["chic", "modest"], brand: "Côte Studio", price: 260, wears: 5, lastWornDaysAgo: 60, ageDays: 280 },
-  { key: "royal-dress", name: "Royal Blue Silk Slip Dress", category: "dresses", color: "#246BFD", seasons: ["summer", "spring"], styles: ["contemporary-luxury", "elegant"], brand: "Veridian", price: 480, wears: 2, lastWornDaysAgo: 90, ageDays: 190 },
+  { key: "lbd", name: "Black Maxi Column Dress", category: "dresses", color: "#111111", seasons: ["all"], styles: ["elegant", "minimalist", "contemporary-luxury"], brand: "Maison Lune", price: 620, wears: 10, lastWornDaysAgo: 16, ageDays: 500, tags: ["evening", "maxi", "long sleeve"], favorite: true },
+  { key: "floral-midi", name: "Garden Floral Maxi Dress", category: "dresses", color: "#EFE4CC", colors: ["#14B88F", "#246BFD"], pattern: "floral", seasons: ["spring", "summer"], styles: ["chic", "modest"], brand: "Côte Studio", price: 260, wears: 5, lastWornDaysAgo: 60, ageDays: 280, tags: ["maxi", "long sleeve"] },
 
   // Shoes
   { key: "loafers", name: "Black Leather Loafers", category: "flats", color: "#151515", seasons: ["all"], styles: ["old-money", "business", "quiet-luxury"], brand: "Calzoleria", price: 420, wears: 38, lastWornDaysAgo: 2, ageDays: 760, favorite: true },
@@ -100,13 +97,25 @@ const SEED_OUTFITS:{ name: string; keys: string[]; occasion: Outfit["occasion"];
   { name: "Quiet Autumn", keys: ["trench", "cashmere", "cream-trousers", "boots", "tote", "watch"], occasion: "everyday", style: "quiet-luxury", score: 95 },
 ];
 
+const MEN_OUTFITS: { name: string; keys: string[]; occasion: Outfit["occasion"]; style: StyleType; score: number; favorite?: boolean }[] = [
+  { name: "Boardroom Poise", keys: ["blazer", "poplin", "trousers", "loafers", "tote", "watch", "belt"], occasion: "work", style: "old-money", score: 95, favorite: true },
+  { name: "Sunday Market", keys: ["breton", "dark-jeans", "white-sneakers", "sunnies"], occasion: "weekend", style: "casual", score: 92 },
+  { name: "Quiet Autumn", keys: ["trench", "cashmere", "cream-trousers", "boots", "watch"], occasion: "everyday", style: "quiet-luxury", score: 94 },
+];
+
+/** Sample pieces that don't suit a men's closet (beyond womenswear categories). */
+const NOT_FOR_MEN = new Set(["sandals", "clutch", "pearls", "cardigan"]);
+/** Sample photos that show womenswear styling — men see the illustration instead. */
+const NO_PHOTO_FOR_MEN = new Set(["trousers"]);
+
 /** Photo for a sample piece by its name — used to upgrade closets seeded before photos existed. */
 export const SEED_IMAGE_BY_NAME: Record<string, string> = Object.fromEntries(
   [...SEED, ...HIJAB_SEED].filter((s) => CLOSET_IMAGES[s.key]).map((s) => [s.name, CLOSET_IMAGES[s.key].src]),
 );
 
 export function withSeedImage<T extends { name: string; images: string[] }>(item: T): T {
-  if (item.images.length || !SEED_IMAGE_BY_NAME[item.name]) return item;
+  const images = visibleImages(item.images);
+  if (images.length || !SEED_IMAGE_BY_NAME[item.name]) return images.length === item.images.length ? item : { ...item, images };
   return { ...item, images: [SEED_IMAGE_BY_NAME[item.name]] };
 }
 
@@ -114,9 +123,15 @@ function daysAgo(n: number) {
   return new Date(Date.now() - n * 86_400_000).toISOString();
 }
 
-export function buildDemoCloset(opts: { hijab?: boolean } = {}) {
+export function buildDemoCloset(opts: { hijab?: boolean; audience?: Audience } = {}) {
+  const audience: Audience = opts.audience ?? (opts.hijab === false ? "women" : "hijab");
   const ids = new Map<string, string>();
-  const items: ClothingItem[] = (opts.hijab ? [...HIJAB_SEED, ...SEED] : SEED).map((s) => {
+  const pool =
+    audience === "hijab" ? [...HIJAB_SEED, ...SEED]
+      : audience === "modest" ? [...HIJAB_SEED.filter((x) => x.category !== "hijabs"), ...SEED]
+        : audience === "men" ? SEED.filter((x) => !WOMEN_ONLY_CATEGORIES.has(x.category) && !NOT_FOR_MEN.has(x.key))
+          : SEED;
+  const items: ClothingItem[] = pool.map((s) => {
     const id = uid();
     ids.set(s.key, id);
     const group: CategoryGroup = getCategory(s.category).group;
@@ -125,7 +140,7 @@ export function buildDemoCloset(opts: { hijab?: boolean } = {}) {
       name: s.name,
       group,
       category: s.category,
-      images: CLOSET_IMAGES[s.key] ? [CLOSET_IMAGES[s.key].src] : [],
+      images: CLOSET_IMAGES[s.key] && !(audience === "men" && NO_PHOTO_FOR_MEN.has(s.key)) ? [CLOSET_IMAGES[s.key].src] : [],
       colors: [s.color, ...(s.colors ?? [])],
       primaryColor: s.color,
       pattern: s.pattern ?? "solid",
@@ -144,7 +159,8 @@ export function buildDemoCloset(opts: { hijab?: boolean } = {}) {
     };
   });
   const now = new Date().toISOString();
-  const outfits: Outfit[] = (opts.hijab ? HIJAB_OUTFITS : SEED_OUTFITS).map((o, i) => ({
+  const looks = audience === "hijab" ? HIJAB_OUTFITS : audience === "modest" ? HIJAB_OUTFITS.map((o) => ({ ...o, keys: o.keys.filter((k) => !k.startsWith("hijab")) })) : audience === "men" ? MEN_OUTFITS : SEED_OUTFITS;
+  const outfits: Outfit[] = looks.filter((o) => o.keys.filter((k) => ids.has(k)).length >= 3).map((o, i) => ({
     id: uid(),
     name: o.name,
     itemIds: o.keys.map((k) => ids.get(k)!).filter(Boolean),
@@ -158,9 +174,9 @@ export function buildDemoCloset(opts: { hijab?: boolean } = {}) {
   }));
   const tomorrow = new Date(Date.now() + 86_400_000);
   const inThree = new Date(Date.now() + 3 * 86_400_000);
-  const schedules: OutfitSchedule[] = [
-    { id: uid(), outfitId: outfits[0].id, date: todayISO(tomorrow), note: "Client presentation" },
-    { id: uid(), outfitId: outfits[opts.hijab ? 1 : 2].id, date: todayISO(inThree), note: "Anniversary dinner" },
-  ];
+  const dinner = outfits.find((o) => o.occasion === "dinner") ?? outfits[1];
+  const schedules: OutfitSchedule[] = [];
+  if (outfits[0]) schedules.push({ id: uid(), outfitId: outfits[0].id, date: todayISO(tomorrow), note: "Client presentation" });
+  if (dinner && dinner !== outfits[0]) schedules.push({ id: uid(), outfitId: dinner.id, date: todayISO(inThree), note: "Dinner plans" });
   return { items, outfits, schedules };
 }

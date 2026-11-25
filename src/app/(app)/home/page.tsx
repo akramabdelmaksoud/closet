@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CalendarDays, Crown, Plus, Shirt, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarDays, Crown, Plus, ScanFace, Shirt, Sparkles, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiThinking, AnimatedNumber, Reveal } from "@/components/fx/effects";
 import { GeneratedOutfitCard } from "@/components/outfit/generated-outfit-card";
@@ -10,6 +10,7 @@ import { OutfitCollage } from "@/components/outfit/outfit-visuals";
 import { ItemCard } from "@/components/garment/item-card";
 import { Button } from "@/components/ui/button";
 import { Chip, EmptyState, SectionHeader, Skeleton } from "@/components/ui/misc";
+import { StreakCard, useToday } from "@/components/streak/streak-card";
 import { WeatherCard } from "@/components/weather/weather-card";
 import { OCCASIONS } from "@/lib/constants/styles";
 import { closetSummary } from "@/lib/engine/intelligence";
@@ -18,6 +19,7 @@ import { logRecommendation, useItems, useOutfits, useProfile, useSchedules, useS
 import { useUi } from "@/lib/store/ui";
 import type { GeneratedOutfit, Occasion } from "@/lib/types";
 import { formatCurrency, greeting, todayISO } from "@/lib/utils";
+import { audienceOf, personalContext } from "@/lib/profile/traits";
 
 export default function HomePage() {
   const { data: profile } = useProfile();
@@ -37,18 +39,20 @@ export default function HomePage() {
       setThinking(true);
       // A short beat so the AI animation reads as deliberate.
       setTimeout(() => {
-        const [best] = generateOutfits(items, { occasion, preferredStyles: profile?.preferredStyles, modest: !!profile?.wearsHijab, weather, hemisphere: settings?.hemisphere }, { count: 1, variety });
+        const [best] = generateOutfits(items, { occasion, ...personalContext(profile), weather, hemisphere: settings?.hemisphere }, { count: 1, variety });
         setLook(best ?? null);
         setThinking(false);
         if (best) void logRecommendation({ kind: occasion === "everyday" ? "ootd" : "occasion", context: { occasion }, itemIds: best.itemIds, score: best.score, reasons: best.reasons });
       }, variety ? 900 : 500);
     },
-    [items, occasion, profile?.preferredStyles, profile?.wearsHijab, weather, settings?.hemisphere],
+    [items, occasion, profile, weather, settings?.hemisphere],
   );
 
   useEffect(() => compose(0), [compose]);
 
-  const today = todayISO();
+  // Client-side date only: the page is prerendered, so the server's clock/locale would be stale.
+  const now = useToday();
+  const today = now ?? todayISO();
   const upcoming = useMemo(
     () =>
       schedules
@@ -59,7 +63,7 @@ export default function HomePage() {
         .filter((x) => x.outfit),
     [schedules, outfits, today],
   );
-  const summary = useMemo(() => (items ? closetSummary(items) : null), [items]);
+  const summary = useMemo(() => (items ? closetSummary(items, audienceOf(profile)) : null), [items, profile]);
   const value = items?.reduce((s, i) => s + (i.price ?? 0), 0) ?? 0;
   const firstName = profile?.displayName?.split(" ")[0];
 
@@ -67,13 +71,25 @@ export default function HomePage() {
     <div className="space-y-10">
       <section>
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="eyebrow">
-          {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+          {now ? new Date(`${now}T12:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : " "}
         </motion.p>
         <h1 className="mt-2 text-4xl font-semibold leading-[1.05] sm:text-6xl">
-          {greeting()}
+          {now ? greeting() : "Hello"}
           {firstName ? "," : ""} <span className="text-lux italic">{firstName ?? "darling"}</span>
         </h1>
         <p className="mt-3 max-w-xl text-ink-muted">Your stylist has read the forecast and your closet. Here is what we would wear today.</p>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
+        <StreakCard />
+        <Link href="/rate" className="glass group flex items-center gap-4 rounded-4xl p-5 transition hover:shadow-lift sm:p-6">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-lux-gradient text-white shadow-glow"><ScanFace className="size-7" /></span>
+          <span className="min-w-0">
+            <span className="eyebrow block">Rate my look</span>
+            <span className="mt-1 block font-display text-2xl font-semibold leading-tight">Created a new outfit?</span>
+            <span className="mt-0.5 block text-sm text-ink-muted">Snap it — get a score and a few friendly tweaks.</span>
+          </span>
+        </Link>
       </section>
 
       {isLoading ? (

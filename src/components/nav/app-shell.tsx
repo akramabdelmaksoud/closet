@@ -9,10 +9,12 @@ import {
   CalendarDays,
   Crown,
   DoorOpen,
+  Flame,
   Grid2x2,
   Home,
   LayoutGrid,
   Plus,
+  ScanFace,
   Shirt,
   Sparkles,
   UserRound,
@@ -28,7 +30,9 @@ import { cn, relativeDays } from "@/lib/utils";
 
 const NAV = [
   { href: "/home", label: "Home", icon: Home },
-  { href: "/hijab", label: "Hijab Studio", icon: Crown },
+  { href: "/streak", label: "Daily Look", icon: Flame },
+  { href: "/rate", label: "Rate", icon: ScanFace },
+  { href: "/hijab", label: "Hijab Studio", icon: Crown, hijabOnly: true },
   { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { href: "/closet", label: "Closet", icon: DoorOpen },
   { href: "/stylist", label: "AI Stylist", icon: Sparkles },
@@ -40,7 +44,8 @@ const NAV = [
 
 const DOCK = [
   { href: "/home", label: "Home", icon: Home },
-  { href: "/hijab", label: "Hijab", icon: Crown },
+  { href: "/hijab", label: "Hijab", icon: Crown, hijabOnly: true },
+  { href: "/rate", label: "Rate", icon: ScanFace, othersOnly: true },
   { href: "/stylist", label: "Stylist", icon: WandSparkles, hero: true },
   { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
 ];
@@ -61,9 +66,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setHidden(y > prev && y > 140);
   });
 
+  // First visit — or an account from before personal profiles — goes through the (non-destructive) style questions.
   useEffect(() => {
-    if (profile && !profile.onboarded && path !== "/onboarding") router.replace("/onboarding");
+    if (profile && (!profile.onboarded || !profile.traits) && path !== "/onboarding") router.replace("/onboarding");
   }, [profile, path, router]);
+  const hijabUser = !!profile?.wearsHijab;
+  const nav = NAV.filter((n) => !("hijabOnly" in n && n.hijabOnly) || hijabUser);
+  const dock = DOCK.filter((n) => (!("hijabOnly" in n && n.hijabOnly) || hijabUser) && (!("othersOnly" in n && n.othersOnly) || !hijabUser));
 
   useEffect(() => setMoreOpen(false), [path]);
 
@@ -95,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Logo />
           </Link>
           <ul className="flex flex-1 items-center justify-center gap-0.5">
-            {NAV.map((n) => {
+            {nav.map((n) => {
               const active = isActive(path, n.href);
               return (
                 <li key={n.href}>
@@ -150,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile dock */}
       <nav aria-label="Primary" className="safe-bottom fixed inset-x-0 bottom-0 z-40 px-4 lg:hidden">
         <ul className="glass-strong mx-auto flex max-w-md items-center justify-between rounded-[1.75rem] px-2 py-2">
-          {DOCK.map((n) => {
+          {dock.map((n) => {
             const active = isActive(path, n.href);
             if (n.hero) {
               return (
@@ -198,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button type="button" onClick={() => setMoreOpen(false)} className="grid size-9 place-items-center rounded-full bg-white" aria-label="Close"><X className="size-4" /></button>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                {[...NAV.filter((n) => !DOCK.some((d) => d.href === n.href)), { href: "/profile", label: "Profile", icon: UserRound }].map((n, i) => (
+                {[...nav.filter((n) => !dock.some((d) => d.href === n.href)), { href: "/profile", label: "Profile", icon: UserRound }].map((n, i) => (
                   <motion.div key={n.href} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
                     <Link href={n.href} className="flex flex-col items-center gap-2 rounded-3xl bg-white/70 p-4 text-xs font-semibold text-ink-soft">
                       <span className="grid size-11 place-items-center rounded-2xl bg-aqua-gradient text-emerald-ink"><n.icon className="size-5" /></span>

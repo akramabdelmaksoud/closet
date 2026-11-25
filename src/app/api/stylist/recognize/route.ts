@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/supabase/api-auth";
 import { z } from "zod";
 import { CATEGORIES } from "@/lib/constants/categories";
 import { PATTERNS, STYLE_TYPES } from "@/lib/constants/styles";
@@ -26,6 +27,8 @@ const resultSchema = z.object({
 
 /** AI garment recognition. Returns { available: false } when no vision model is configured. */
 export async function POST(req: Request) {
+  const denied = await requireUser();
+  if (denied) return denied;
   if (!isOpenAIConfigured()) return NextResponse.json({ available: false });
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
