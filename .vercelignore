@@ -1,0 +1,7 @@
+# Never upload local secrets or scratch files
+.env
+.env.*
+!.env.example
+.tmp-test
+.next
+node_modules
