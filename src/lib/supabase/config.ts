@@ -12,6 +12,8 @@ export const PROTECTED_PREFIXES = [
   "/hijab",
   "/streak",
   "/rate",
+  "/try-on",
+  "/avatar",
   "/wardrobe",
   "/closet",
   "/stylist",

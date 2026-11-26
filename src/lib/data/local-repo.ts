@@ -17,6 +17,7 @@ import type {
 } from "@/lib/types";
 import { encodeShare, uid } from "@/lib/utils";
 import { buildDemoCloset, withSeedImage } from "./demo-seed";
+import { normalizeAvatar, type AvatarConfig } from "@/lib/avatar/model";
 import { buildSharePayload, type RecommendationLog, type Repo } from "./repo";
 import { audienceOf } from "@/lib/profile/traits";
 
@@ -110,6 +111,9 @@ function upsert<T extends { id: string }>(list: T[], item: T): T[] {
 
 /* Daily Look photos live in their own IndexedDB key (as Blobs) so the main db stays small. */
 const LOOKS_KEY = "rr-daily-looks";
+const AVATAR_KEY = "rr-avatar";
+const AVATAR_PHOTO_KEY = "rr-avatar-photo";
+let avatarPhotoUrl: string | null = null;
 type StoredLook = { id: string; date: string; createdAt: string; photo: Blob };
 const lookUrls = new Map<string, string>();
 const lookUrl = (l: StoredLook) => {
@@ -216,6 +220,30 @@ export function createLocalRepo(): Repo {
       return toLook(look);
     },
 
+    async getAvatar() {
+      const a = await get<AvatarConfig>(AVATAR_KEY);
+      if (!a) return null;
+      const photo = await get<Blob>(AVATAR_PHOTO_KEY);
+      if (photo && !avatarPhotoUrl) avatarPhotoUrl = URL.createObjectURL(photo);
+      return normalizeAvatar({ ...a, photoUrl: photo ? avatarPhotoUrl : null });
+    },
+    async saveAvatar(a) {
+      const { photoUrl: _url, ...rest } = a;
+      await set(AVATAR_KEY, rest);
+      return { ...a };
+    },
+    async setAvatarPhoto(a, photo) {
+      if (avatarPhotoUrl) URL.revokeObjectURL(avatarPhotoUrl);
+      avatarPhotoUrl = null;
+      if (photo) {
+        await set(AVATAR_PHOTO_KEY, photo);
+        avatarPhotoUrl = URL.createObjectURL(photo);
+      } else await del(AVATAR_PHOTO_KEY);
+      const next = { ...a, photoPath: photo ? "local" : null, photoUrl: avatarPhotoUrl };
+      await this.saveAvatar(next);
+      return next;
+    },
+
     async logRecommendation(rec) {
       await ready();
       patch((s) => ({ recommendations: [{ ...rec, id: uid(), createdAt: new Date().toISOString() }, ...s.recommendations].slice(0, 100) }));
@@ -229,6 +257,8 @@ export function createLocalRepo(): Repo {
       await ready();
       useLocalDb.setState(initial(), true);
       await del(LOOKS_KEY);
+      await del(AVATAR_KEY);
+      await del(AVATAR_PHOTO_KEY);
     },
   };
 }

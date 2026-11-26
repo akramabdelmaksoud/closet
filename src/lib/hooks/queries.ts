@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { getRepo, type RecommendationLog } from "@/lib/data/repo";
+import type { AvatarConfig } from "@/lib/avatar/model";
 import { registerCustomCategories } from "@/lib/constants/categories";
 import type {
   CategoryDef,
@@ -30,6 +31,7 @@ export const qk = {
   chat: ["chat"] as const,
   notifications: ["notifications"] as const,
   dailyLooks: ["dailyLooks"] as const,
+  avatar: ["avatar"] as const,
   weather: (key: string) => ["weather", key] as const,
 };
 
@@ -252,6 +254,25 @@ export function useAddDailyLook() {
   return useMutation({
     mutationFn: async ({ date, photo }: { date: string; photo: Blob }) => (await getRepo()).addDailyLook(date, photo),
     onSuccess: (look) => qc.setQueryData<DailyLook[]>(qk.dailyLooks, (list = []) => [look, ...list.filter((l) => l.date !== look.date)]),
+  });
+}
+
+export function useAvatar() {
+  // The reference photo uses a 1-hour signed URL — refresh well before it expires.
+  return useQuery({ queryKey: qk.avatar, queryFn: async () => (await getRepo()).getAvatar(), staleTime: 20 * 60_000 });
+}
+export function useSaveAvatar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: AvatarConfig) => (await getRepo()).saveAvatar(a),
+    onSuccess: (a) => qc.setQueryData(qk.avatar, a),
+  });
+}
+export function useSetAvatarPhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ avatar, photo }: { avatar: AvatarConfig; photo: Blob | null }) => (await getRepo()).setAvatarPhoto(avatar, photo),
+    onSuccess: (a) => qc.setQueryData(qk.avatar, a),
   });
 }
 

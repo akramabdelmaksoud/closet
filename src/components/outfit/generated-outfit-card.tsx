@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bookmark, Check, ChevronDown, Shirt, Sparkles, Wand2 } from "lucide-react";
+import { Bookmark, Check, ChevronDown, PersonStanding, Shirt, Sparkles, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -131,6 +131,9 @@ export function GeneratedOutfitCard({
             </Button>
             <Button size="sm" variant="outline" onClick={wear} loading={logWear.isPending}>
               <Shirt /> Wear today
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => router.push(`/try-on?items=${outfit.itemIds.join(",")}&occasion=${outfit.occasion}`)}>
+              <PersonStanding /> Try on
             </Button>
             <Button size="sm" variant="ghost" onClick={() => router.push(`/outfits/builder?items=${outfit.itemIds.join(",")}&occasion=${outfit.occasion}`)}>
               <Wand2 /> Refine

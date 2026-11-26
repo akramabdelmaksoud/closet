@@ -23,7 +23,13 @@ export type HairStyle =
   | "bun"
   | "ponytail"
   | "braids"
-  | "half-up";
+  | "half-up"
+  | "crop"
+  | "side-part"
+  | "buzz"
+  | "textured-top";
+export type AvatarGender = "female" | "male";
+export type FacialHair = "none" | "stubble" | "short-beard" | "full-beard" | "moustache";
 export type HijabStyle = "classic" | "layered" | "loose" | "turban";
 export type Undertone = "cool" | "neutral" | "warm" | "olive";
 export type Glasses = "none" | "round" | "cat-eye" | "square" | "rimless";
@@ -34,8 +40,13 @@ export interface AvatarConfig {
   id: string;
   name: string;
   isPrimary: boolean;
-  /** Reference photo of the real person, used by the AI photo try-on. */
+  /** Older saved avatars have no gender — they were all women. */
+  gender?: AvatarGender;
+  facialHair?: FacialHair;
+  /** Reference photo of the real person, used by the AI photo try-on (viewable URL, resolved on load). */
   photoUrl?: string | null;
+  /** Private storage path of that photo (never public). */
+  photoPath?: string | null;
   createdAt: string;
   updatedAt?: string;
 
@@ -250,6 +261,21 @@ export const HAIR_STYLES: { key: HairStyle; label: string }[] = [
   { key: "ponytail", label: "Ponytail" },
   { key: "braids", label: "Braids" },
   { key: "half-up", label: "Half-up" },
+  { key: "crop", label: "Short crop" },
+  { key: "side-part", label: "Side part" },
+  { key: "textured-top", label: "Textured top" },
+  { key: "buzz", label: "Buzz cut" },
+];
+
+/** Hair styles offered first for each gender (all remain available). */
+export const MEN_HAIR: HairStyle[] = ["crop", "side-part", "textured-top", "buzz", "curly", "coily", "afro", "lob", "ponytail", "bun", "braids"];
+
+export const FACIAL_HAIR: { key: FacialHair; label: string }[] = [
+  { key: "none", label: "Clean-shaven" },
+  { key: "stubble", label: "Stubble" },
+  { key: "moustache", label: "Moustache" },
+  { key: "short-beard", label: "Short beard" },
+  { key: "full-beard", label: "Full beard" },
 ];
 
 export const HIJAB_STYLES: { key: HijabStyle; label: string; blurb: string }[] = [
@@ -402,15 +428,70 @@ const swatch = (list: { hex: string; label: string }[], hex: string) => {
 
 /** A natural-language description of the avatar, for the AI photo try-on. */
 export function describeAvatar(a: AvatarConfig): string {
+  const man = a.gender === "male";
   const parts = [
-    `a woman about ${a.heightCm} cm tall, ${a.weightKg} kg, ${label(BODY_SHAPES, a.bodyShape)} body shape (bust ${a.bustCm} cm, waist ${a.waistCm} cm, hips ${a.hipsCm} cm), clothing size ${a.clothingSize}`,
+    `${man ? "a man" : "a woman"} about ${a.heightCm} cm tall, ${a.weightKg} kg, ${label(BODY_SHAPES, a.bodyShape)} body shape (bust ${a.bustCm} cm, waist ${a.waistCm} cm, hips ${a.hipsCm} cm), clothing size ${a.clothingSize}`,
     `${swatch(SKIN_TONES, a.skinTone)} skin with ${a.undertone} undertones`,
     `${label(FACE_SHAPES, a.faceShape)} face, ${label(EYE_SHAPES, a.eyeShape)} ${swatch(EYE_COLORS, a.eyeColor)} eyes, ${label(BROW_SHAPES, a.browShape)} brows, ${label(NOSE_SHAPES, a.noseShape)} nose, ${label(LIP_SHAPES, a.lipShape)} lips`,
     a.hijabOn
       ? `wearing a ${label(HIJAB_STYLES, a.hijabStyle)} hijab that fully covers her hair, ears and neck`
       : `${label(HAIR_STYLES, a.hairStyle)} ${swatch(HAIR_COLORS, a.hairColor)} hair`,
   ];
+  if (man && a.facialHair && a.facialHair !== "none") parts.push(label(FACIAL_HAIR, a.facialHair));
   if (a.freckles > 0.2) parts.push("light freckles");
   if (a.glasses !== "none") parts.push(`${a.glasses} glasses`);
   return parts.join("; ");
+}
+
+/* ------------------------------------------------------------------ */
+/* Starting from the person's own style profile                        */
+/* ------------------------------------------------------------------ */
+
+type TraitsLike = {
+  gender: "female" | "male";
+  modesty: "hijab" | "modest" | "standard";
+  heightCm?: number | null;
+  weightKg?: number | null;
+  bodyShape: string;
+  skinTone?: string | null;
+  undertone: string;
+};
+
+/** Profile body shapes (incl. men's) → the avatar's body geometry. */
+export function bodyShapeFromTraits(shape: string, gender: AvatarGender): BodyShape {
+  const map: Record<string, BodyShape> = {
+    hourglass: "hourglass", pear: "pear", apple: "apple", rectangle: "rectangle", "inverted-triangle": "inverted-triangle",
+    trapezoid: "inverted-triangle", triangle: "pear", oval: "apple",
+  };
+  return map[shape] ?? (gender === "male" ? "rectangle" : "hourglass");
+}
+
+const SKIN_FROM_TRAIT: Record<string, string> = { fair: "#FBE3D3", light: "#F1C9A5", medium: "#D9A77E", tan: "#B07A52", deep: "#7A4B30", rich: "#45281A" };
+
+/** A first avatar that already looks like the person, built from their sign-up answers. */
+export function avatarFromTraits(name: string, t: TraitsLike | null | undefined, hijab: boolean): AvatarConfig {
+  const gender: AvatarGender = t?.gender ?? "female";
+  const heightCm = t?.heightCm ?? (gender === "male" ? 177 : 165);
+  const weightKg = t?.weightKg ?? (gender === "male" ? 74 : 60);
+  const bodyShape = bodyShapeFromTraits(t?.bodyShape ?? "unsure", gender);
+  const m = estimateMeasurements(heightCm, weightKg, bodyShape);
+  const male: Partial<Base> =
+    gender === "male"
+      ? { hairStyle: "crop", hijabOn: false, lipColor: "#B07F74", lipFullness: 0.45, lashes: 0.25, blushIntensity: 0.08, browThickness: 0.7, jaw: 0.65, shoeSizeEU: 43, shoulderCm: Math.round(m.shoulderCm * 1.12), bustCm: Math.round(m.bustCm * 1.02) }
+      : {};
+  const base: Partial<Base> = {
+    heightCm,
+    weightKg,
+    bodyShape,
+    ...m,
+    skinTone: (t?.skinTone && SKIN_FROM_TRAIT[t.skinTone]) || DEFAULT_AVATAR.skinTone,
+    undertone: t?.undertone === "warm" || t?.undertone === "cool" || t?.undertone === "neutral" ? t.undertone : "neutral",
+    hijabOn: hijab,
+    ...male,
+  };
+  const a = newAvatar(name || "Me", base, true);
+  a.gender = gender;
+  a.facialHair = "none";
+  a.clothingSize = estimateSize(a);
+  return a;
 }

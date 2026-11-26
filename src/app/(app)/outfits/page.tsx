@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarPlus, Heart, LayoutGrid, Pencil, Plus, Share2, Shirt, Trash2 } from "lucide-react";
+import { CalendarPlus, Heart, LayoutGrid, Pencil, PersonStanding, Plus, Share2, Shirt, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { OutfitCollage, ScoreRing } from "@/components/outfit/outfit-visuals";
@@ -97,6 +97,7 @@ function OutfitTile({ outfit, items, index }: { outfit: Outfit; items: ClothingI
         <IconBtn label="Wear today" onClick={() => wear.mutate(outfit.itemIds, { onSuccess: () => toast.success("Logged as worn today") })}><Shirt className="size-4" /></IconBtn>
         <IconBtn label="Schedule" onClick={() => setScheduling((v) => !v)}><CalendarPlus className="size-4" /></IconBtn>
         <IconBtn label="Share" onClick={() => shareOutfit(outfit, items)}><Share2 className="size-4" /></IconBtn>
+        <Link href={`/try-on?items=${outfit.itemIds.join(",")}${outfit.occasion ? `&occasion=${outfit.occasion}` : ""}`} className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-white" aria-label="Try on my avatar"><PersonStanding className="size-4" /></Link>
         <Link href={`/outfits/builder?id=${outfit.id}`} className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-white" aria-label="Edit"><Pencil className="size-4" /></Link>
         <IconBtn
           label="Delete"

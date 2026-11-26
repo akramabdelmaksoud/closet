@@ -11,6 +11,7 @@ import type {
   Settings,
 } from "@/lib/types";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { AvatarConfig } from "@/lib/avatar/model";
 import type { Audience } from "@/lib/profile/traits";
 
 export interface RecommendationLog {
@@ -72,6 +73,12 @@ export interface Repo {
   /** Daily Look streak — photos come only from the live camera. */
   listDailyLooks(): Promise<DailyLook[]>;
   addDailyLook(date: string, photo: Blob): Promise<DailyLook>;
+
+  /** The user's avatar (digital twin) for outfit try-on — private to them. */
+  getAvatar(): Promise<AvatarConfig | null>;
+  saveAvatar(a: AvatarConfig): Promise<AvatarConfig>;
+  /** Stores the private reference photo used by the AI photo try-on; returns the updated avatar. */
+  setAvatarPhoto(a: AvatarConfig, photo: Blob | null): Promise<AvatarConfig>;
 
   logRecommendation(rec: RecommendationLog): Promise<void>;
   seedDemo(opts?: { hijab?: boolean; audience?: Audience }): Promise<void>;

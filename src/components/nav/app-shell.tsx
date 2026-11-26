@@ -3,24 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
-import {
-  BarChart3,
-  Bell,
-  CalendarDays,
-  Crown,
-  DoorOpen,
-  Flame,
-  Grid2x2,
-  Home,
-  LayoutGrid,
-  Plus,
-  ScanFace,
-  Shirt,
-  Sparkles,
-  UserRound,
-  WandSparkles,
-  X,
-} from "lucide-react";
+import { BarChart3, Bell, CalendarDays, Crown, DoorOpen, Flame, Grid2x2, Home, LayoutGrid, PersonStanding, Plus, ScanFace, Shirt, Sparkles, UserRound, WandSparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CursorGlow, Logo, Orbs } from "@/components/fx/effects";
 import { ItemFormDialog } from "@/components/garment/item-form-dialog";
@@ -32,6 +15,7 @@ const NAV = [
   { href: "/home", label: "Home", icon: Home },
   { href: "/streak", label: "Daily Look", icon: Flame },
   { href: "/rate", label: "Rate", icon: ScanFace },
+  { href: "/try-on", label: "Try-on", icon: PersonStanding },
   { href: "/hijab", label: "Hijab Studio", icon: Crown, hijabOnly: true },
   { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { href: "/closet", label: "Closet", icon: DoorOpen },
@@ -51,6 +35,9 @@ const DOCK = [
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+
+/** Shown in the desktop bar; everything else lives in its "More" menu. */
+const DESKTOP_MAIN = ["/home", "/hijab", "/wardrobe", "/stylist", "/try-on", "/outfits", "/planner", "/inspo"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -104,14 +91,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Logo />
           </Link>
           <ul className="flex flex-1 items-center justify-center gap-0.5">
-            {nav.map((n) => {
+            {nav.filter((n) => DESKTOP_MAIN.includes(n.href)).map((n) => {
               const active = isActive(path, n.href);
               return (
                 <li key={n.href}>
                   <Link
                     href={n.href}
                     aria-current={active ? "page" : undefined}
-                    className={cn("relative flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8rem] font-semibold transition-colors", active ? "text-white" : "text-ink-soft hover:text-ink")}
+                    className={cn("relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[0.8rem] font-semibold transition-colors xl:px-3.5", active ? "text-white" : "text-ink-soft hover:text-ink")}
                   >
                     {active && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-ink shadow-lift" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                     <n.icon className="size-3.5" aria-hidden />
@@ -120,6 +107,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </li>
               );
             })}
+            <li>
+              <DesktopMore items={nav.filter((n) => !DESKTOP_MAIN.includes(n.href))} path={path} />
+            </li>
           </ul>
           <NotificationBell />
           <button type="button" onClick={openAdd} className="grid size-10 place-items-center rounded-full bg-lux-gradient text-white shadow-glow transition hover:scale-105" aria-label="Add a piece">
@@ -227,6 +217,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <ItemFormDialog />
     </>
+  );
+}
+
+function DesktopMore({ items, path }: { items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[]; path: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const active = items.some((n) => isActive(path, n.href));
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  if (!items.length) return null;
+  return (
+    <div className="relative" ref={ref}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[0.8rem] font-semibold transition-colors xl:px-3.5", active ? "bg-ink text-white" : "text-ink-soft hover:text-ink")}>
+        <Grid2x2 className="size-3.5" aria-hidden /> More
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul role="menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="glass-strong absolute right-0 top-12 z-50 w-52 rounded-3xl p-2">
+            {items.map((n) => (
+              <li key={n.href} role="none">
+                <Link role="menuitem" href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined} className={cn("flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-sm font-semibold", isActive(path, n.href) ? "bg-ink text-white" : "text-ink-soft hover:bg-white")}>
+                  <n.icon className="size-4" /> {n.label}
+                </Link>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

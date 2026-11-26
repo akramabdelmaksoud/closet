@@ -17,6 +17,7 @@ import type {
 import { uid } from "@/lib/utils";
 import { buildDemoCloset, withSeedImage } from "./demo-seed";
 import type { Repo } from "./repo";
+import { normalizeAvatar, type AvatarConfig } from "@/lib/avatar/model";
 import type { ProfileTraits } from "@/lib/profile/traits";
 import { audienceOf } from "@/lib/profile/traits";
 
@@ -334,6 +335,43 @@ export function createSupabaseRepo(): Repo {
       }
       const { data: signed } = await sb.storage.from("daily-looks").createSignedUrl(path, 60 * 60);
       return { id: row.id, date: row.look_date, createdAt: row.created_at, imageUrl: signed?.signedUrl ?? "" };
+    },
+
+    async getAvatar() {
+      await userId();
+      const { data: auth } = await sb.auth.getUser();
+      const raw = auth.user?.user_metadata?.avatar as (Partial<AvatarConfig> & { id: string }) | undefined;
+      if (!raw) return null;
+      let photoUrl: string | null = null;
+      if (raw.photoPath) {
+        const { data } = await sb.storage.from("daily-looks").createSignedUrl(raw.photoPath, 60 * 60);
+        photoUrl = data?.signedUrl ?? null;
+      }
+      return normalizeAvatar({ ...raw, photoUrl });
+    },
+    async saveAvatar(a) {
+      // Stored on the user's own auth record (private to them). The photo URL is resolved on load.
+      const { photoUrl: _url, ...rest } = a;
+      const { error } = await sb.auth.updateUser({ data: { avatar: { ...rest, updatedAt: new Date().toISOString() } } });
+      if (error) throw new Error(error.message);
+      return a;
+    },
+    async setAvatarPhoto(a, photo) {
+      const id = await userId();
+      const old = a.photoPath;
+      let photoPath: string | null = null;
+      let photoUrl: string | null = null;
+      if (photo) {
+        // Private bucket, owner-only folder — the same protection as daily looks.
+        photoPath = `${id}/avatar/${uid()}.jpg`;
+        must(await sb.storage.from("daily-looks").upload(photoPath, photo, { contentType: "image/jpeg", upsert: false }));
+        const { data } = await sb.storage.from("daily-looks").createSignedUrl(photoPath, 60 * 60);
+        photoUrl = data?.signedUrl ?? null;
+      }
+      if (old && old !== photoPath) await sb.storage.from("daily-looks").remove([old]);
+      const next = { ...a, photoPath, photoUrl };
+      await repo.saveAvatar(next);
+      return next;
     },
 
     async logRecommendation(rec) {

@@ -6,6 +6,8 @@ import { Camera, Database, LogOut, MapPin, RotateCcw, Sparkles } from "lucide-re
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { StreakCard } from "@/components/streak/streak-card";
+import { AvatarFigure } from "@/components/avatar/avatar-figure";
+import { useMyAvatar } from "@/components/avatar/controls";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Badge, Card, Chip } from "@/components/ui/misc";
@@ -85,6 +87,8 @@ export default function ProfilePage() {
           </div>
         </div>
       </header>
+
+      <AvatarCard />
 
       <section className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <StreakCard />
@@ -192,6 +196,26 @@ export default function ProfilePage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+/** The user's avatar, with quick links to edit it and try outfits on. */
+function AvatarCard() {
+  const { avatar, isNew } = useMyAvatar();
+  if (!avatar) return null;
+  return (
+    <section className="glass flex items-center gap-4 rounded-4xl p-4 sm:p-5">
+      <AvatarFigure avatar={avatar} view="portrait" className="size-20 shrink-0 rounded-3xl bg-white/60" />
+      <div className="min-w-0 flex-1">
+        <p className="eyebrow">My avatar</p>
+        <p className="font-display text-2xl font-semibold leading-tight">{isNew ? "Create your digital twin" : `${avatar.heightCm} cm · size ${avatar.clothingSize}`}</p>
+        <p className="text-sm text-ink-muted">Try any outfit on before you get dressed.</p>
+      </div>
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+        <Button size="sm" asChild><Link href="/try-on">Try on</Link></Button>
+        <Button size="sm" variant="outline" asChild><Link href="/avatar">{isNew ? "Create" : "Edit"}</Link></Button>
+      </div>
+    </section>
   );
 }
 
