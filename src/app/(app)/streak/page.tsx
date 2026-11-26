@@ -5,6 +5,7 @@ import { Camera, Check, Flame, Lock, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LiveCamera } from "@/components/streak/live-camera";
+import { ReminderToggle } from "@/components/streak/reminder-toggle";
 import { useToday } from "@/components/streak/streak-card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -12,9 +13,9 @@ import { Skeleton } from "@/components/ui/misc";
 import { lastDays, nextMilestone, streakStats, STREAK_MILESTONES } from "@/lib/engine/streak";
 import { useAddDailyLook, useDailyLooks } from "@/lib/hooks/queries";
 import type { DailyLook } from "@/lib/types";
-import { cn, todayISO } from "@/lib/utils";
+import { cn, todayISO, uiLocale } from "@/lib/utils";
 
-const fmt = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00`).toLocaleDateString(undefined, opts);
+const fmt = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00`).toLocaleDateString(uiLocale(), opts);
 
 export default function StreakPage() {
   const { data: looks = [], isLoading: loadingLooks } = useDailyLooks();
@@ -143,6 +144,8 @@ export default function StreakPage() {
           )}
         </div>
       </section>
+
+      <ReminderToggle />
 
       <section>
         <h2 className="text-3xl font-semibold">Your looks</h2>

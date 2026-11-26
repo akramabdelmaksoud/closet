@@ -49,7 +49,7 @@ export function CursorGlow() {
 /** RR monogram. */
 export function Logo({ className, withWord = true }: { className?: string; withWord?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)} data-no-translate dir="ltr">
       <span className="relative grid size-9 place-items-center rounded-full bg-lux-gradient shadow-glow">
         <span className="font-display text-[0.95rem] font-bold italic tracking-tighter text-white">RR</span>
         <span className="absolute inset-0 rounded-full ring-1 ring-inset ring-white/40" />

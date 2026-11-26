@@ -138,6 +138,9 @@ export default function InsightsPage() {
                   </li>
                 ))}
               </ul>
+              {intel.essentials.some((e) => !e.owned) && (
+                <Link href="/wishlist" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-deep hover:underline">Save what's missing to your wishlist →</Link>
+              )}
             </Card>
           </Reveal>
           <Reveal delay={0.05}>

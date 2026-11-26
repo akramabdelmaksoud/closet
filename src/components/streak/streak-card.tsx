@@ -5,7 +5,7 @@ import { Camera, Check, Flame } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useDailyLooks } from "@/lib/hooks/queries";
 import { lastDays, streakStats } from "@/lib/engine/streak";
-import { cn, todayISO } from "@/lib/utils";
+import { cn, todayISO, uiLocale } from "@/lib/utils";
 
 /**
  * The user's local date, computed in the browser only (pages are prerendered, so the server's
@@ -62,7 +62,7 @@ export function StreakCard({ className }: { className?: string }) {
                   <img src={look.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 )}
               </div>
-              <p className="mt-1 text-[0.6rem] font-semibold uppercase text-ink-muted">{new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: "narrow" })}</p>
+              <p className="mt-1 text-[0.6rem] font-semibold uppercase text-ink-muted">{new Date(`${d}T12:00`).toLocaleDateString(uiLocale(), { weekday: "narrow" })}</p>
             </div>
           );
         })}

@@ -122,6 +122,15 @@ export interface Moodboard {
   createdAt: string;
 }
 
+export interface ReminderSettings {
+  enabled: boolean;
+  /** Local hour 0–23. */
+  hour: number;
+  tz: string;
+  subscription?: { endpoint: string; keys?: { p256dh: string; auth: string } } | null;
+  lastSent?: string | null;
+}
+
 export interface Profile {
   id: string;
   displayName: string;
@@ -136,6 +145,8 @@ export interface Profile {
   wearsHijab?: boolean;
   /** Personal style profile chosen at sign-up (gender, modesty, age, body, skin…). */
   traits?: ProfileTraits | null;
+  /** Daily Look streak reminders (free web push), at a chosen local hour. */
+  reminders?: ReminderSettings | null;
   email?: string | null;
 }
 

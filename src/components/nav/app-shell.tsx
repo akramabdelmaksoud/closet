@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { BarChart3, Bell, CalendarDays, Crown, DoorOpen, Flame, Grid2x2, Home, LayoutGrid, PersonStanding, Plus, ScanFace, Shirt, Sparkles, UserRound, WandSparkles, X } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, Crown, DoorOpen, Flame, Grid2x2, Heart, Home, LayoutGrid, PersonStanding, Plus, ScanFace, Shirt, Sparkles, UserRound, WandSparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CursorGlow, Logo, Orbs } from "@/components/fx/effects";
 import { ItemFormDialog } from "@/components/garment/item-form-dialog";
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/streak", label: "Daily Look", icon: Flame },
   { href: "/rate", label: "Rate", icon: ScanFace },
   { href: "/try-on", label: "Try-on", icon: PersonStanding },
+  { href: "/wishlist", label: "Wishlist", icon: Heart },
   { href: "/hijab", label: "Hijab Studio", icon: Crown, hijabOnly: true },
   { href: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { href: "/closet", label: "Closet", icon: DoorOpen },

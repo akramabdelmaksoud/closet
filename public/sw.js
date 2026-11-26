@@ -1,5 +1,5 @@
 /* RR Closet service worker — offline shell + runtime caching. */
-const VERSION = "rr-v2";
+const VERSION = "rr-v3";
 const SHELL = ["/home", "/wardrobe", "/stylist", "/offline"];
 
 self.addEventListener("install", (event) => {
@@ -45,4 +45,34 @@ self.addEventListener("fetch", (event) => {
         .catch(() => caches.match(req).then((hit) => hit || caches.match("/offline"))),
     );
   }
+});
+
+/* Daily Look streak reminders (free web push). */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data && event.data.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "RR Closet", {
+      body: data.body || "Snap today's look to keep your streak going.",
+      icon: "/icons/192",
+      badge: "/icons/192",
+      tag: "daily-look",
+      data: { url: data.url || "/streak" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/streak";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) { c.navigate(url); return c.focus(); }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

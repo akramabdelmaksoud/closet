@@ -18,7 +18,7 @@ import { generateOutfits } from "@/lib/engine/recommend";
 import { logRecommendation, useItems, useOutfits, useProfile, useSchedules, useSettings, useWeather } from "@/lib/hooks/queries";
 import { useUi } from "@/lib/store/ui";
 import type { GeneratedOutfit, Occasion } from "@/lib/types";
-import { formatCurrency, greeting, todayISO } from "@/lib/utils";
+import { formatCurrency, greeting, todayISO, uiLocale } from "@/lib/utils";
 import { audienceOf, personalContext } from "@/lib/profile/traits";
 
 export default function HomePage() {
@@ -71,7 +71,7 @@ export default function HomePage() {
     <div className="space-y-10">
       <section>
         <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="eyebrow">
-          {now ? new Date(`${now}T12:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : " "}
+          {now ? new Date(`${now}T12:00`).toLocaleDateString(uiLocale(), { weekday: "long", month: "long", day: "numeric" }) : " "}
         </motion.p>
         <h1 className="mt-2 text-4xl font-semibold leading-[1.05] sm:text-6xl">
           {now ? greeting() : "Hello"}
@@ -177,7 +177,7 @@ export default function HomePage() {
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-deep">
                             <CalendarDays className="mr-1 inline size-3.5" />
-                            {s.date === today ? "Today" : new Date(`${s.date}T12:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+                            {s.date === today ? "Today" : new Date(`${s.date}T12:00`).toLocaleDateString(uiLocale(), { weekday: "short", month: "short", day: "numeric" })}
                           </p>
                           <p className="truncate font-display text-xl font-semibold">{outfit!.name}</p>
                           {s.note && <p className="truncate text-xs text-ink-muted">{s.note}</p>}

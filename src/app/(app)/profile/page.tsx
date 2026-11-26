@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, Database, LogOut, MapPin, RotateCcw, Sparkles } from "lucide-react";
+import { Camera, Database, LogOut, MapPin, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { StreakCard } from "@/components/streak/streak-card";
 import { AvatarFigure } from "@/components/avatar/avatar-figure";
 import { useMyAvatar } from "@/components/avatar/controls";
+import { useLang, useTheme } from "@/lib/store/prefs";
+import { ReminderToggle } from "@/components/streak/reminder-toggle";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Badge, Card, Chip } from "@/components/ui/misc";
@@ -32,6 +34,7 @@ export default function ProfilePage() {
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [currency, setCurrency] = useState("USD");
+  const [deleting, setDeleting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -149,6 +152,8 @@ export default function ProfilePage() {
           </div>
           <h2 className="mt-8 text-2xl font-semibold">Preferences</h2>
           <div className="mt-4 space-y-4">
+            <DisplayPrefs />
+            <ReminderToggle />
             <Row label="Temperature unit">
               <div className="inline-flex rounded-full bg-white/70 p-1">
                 {(["c", "f"] as const).map((u) => (
@@ -193,9 +198,56 @@ export default function ProfilePage() {
             </Button>
             {mode === "supabase" && <Button variant="ink" onClick={signOut}><LogOut /> Sign out</Button>}
           </div>
+          {mode === "supabase" && (
+            <div className="mt-6 rounded-3xl border border-[#B42335]/20 p-4">
+              <p className="text-sm font-semibold text-ink">Delete my account</p>
+              <p className="mt-1 text-xs text-ink-muted">Permanently removes your account, closet, photos, looks, streak and avatar. This can't be undone.</p>
+              <Button
+                variant="danger"
+                size="sm"
+                className="mt-3"
+                loading={deleting}
+                onClick={async () => {
+                  if (prompt('Type DELETE to permanently delete your account') !== "DELETE") return;
+                  setDeleting(true);
+                  const res = await fetch("/api/account/delete", { method: "POST" }).then((r) => r.json()).catch(() => null);
+                  setDeleting(false);
+                  if (!res?.ok) return toast.error("Couldn't delete your account", { description: res?.error ?? "Please try again." });
+                  toast.success(res.deleted === "account" ? "Your account was deleted" : "Your data was deleted");
+                  router.replace("/");
+                }}
+              >
+                <Trash2 /> Delete my account
+              </Button>
+            </div>
+          )}
         </Card>
       </div>
     </div>
+  );
+}
+
+/** Theme and language — saved on this device and applied instantly. */
+function DisplayPrefs() {
+  const [theme, setTheme] = useTheme();
+  const [lang, setLang] = useLang();
+  const pill = (on: boolean) => `rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-white" : "text-ink-soft"}`;
+  return (
+    <>
+      <Row label="Appearance">
+        <div className="inline-flex rounded-full bg-white/70 p-1">
+          {([["light", "Light"], ["dark", "Dark"], ["system", "Auto"]] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setTheme(k)} aria-pressed={theme === k} className={pill(theme === k)}>{label}</button>
+          ))}
+        </div>
+      </Row>
+      <Row label="Language">
+        <div className="inline-flex rounded-full bg-white/70 p-1">
+          <button type="button" onClick={() => setLang("en")} aria-pressed={lang === "en"} className={pill(lang === "en")}>English</button>
+          <button type="button" onClick={() => setLang("ar")} aria-pressed={lang === "ar"} className={pill(lang === "ar")} lang="ar">العربية</button>
+        </div>
+      </Row>
+    </>
   );
 }
 

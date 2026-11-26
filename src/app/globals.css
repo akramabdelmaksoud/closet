@@ -10,7 +10,49 @@
     --rr-royal: 36 107 253;
     --rr-ice: 223 248 255;
     --rr-ink: 14 42 47;
+    /* Theme-aware neutrals (Tailwind white / ink / pearl / ice / silver-soft read these). */
+    --c-white: 255 255 255;
+    --c-ink: 14 42 47;
+    --c-ink-soft: 56 84 90;
+    --c-ink-muted: 91 113 119;
+    --c-pearl: 251 250 247;
+    --c-pearl-warm: 244 241 234;
+    --c-ice: 223 248 255;
+    --c-ice-soft: 240 252 255;
+    --c-silver-soft: 230 233 238;
+    --glow-a: rgba(142, 245, 212, 0.28);
+    --glow-b: rgba(36, 107, 253, 0.12);
+    --glow-c: rgba(223, 248, 255, 0.9);
     color-scheme: light;
+  }
+
+  /* Dark mode — a deep teal night version of the same luxury palette. */
+  .dark {
+    --c-white: 21 33 37;
+    --c-ink: 234 243 242;
+    --c-ink-soft: 196 212 214;
+    --c-ink-muted: 148 169 173;
+    --c-pearl: 10 18 21;
+    --c-pearl-warm: 16 26 30;
+    --c-ice: 22 46 54;
+    --c-ice-soft: 18 34 40;
+    --c-silver-soft: 40 54 60;
+    --glow-a: rgba(20, 184, 143, 0.16);
+    --glow-b: rgba(36, 107, 253, 0.14);
+    --glow-c: rgba(10, 60, 70, 0.55);
+    color-scheme: dark;
+  }
+  /* Text that sits on photos, brand gradients or other always-dark surfaces stays white. */
+  .dark [class*="text-white"] {
+    --c-white: 255 255 255;
+  }
+  /* Selected pills & dark buttons become an emerald accent at night (white text stays readable). */
+  .dark .bg-ink {
+    --c-ink: 10 124 97;
+  }
+  /* Translucent dark overlays (badges on photos) stay dark. */
+  .dark [class*="bg-ink/"] {
+    --c-ink: 6 16 19;
   }
 
   html {
@@ -47,9 +89,9 @@
   body {
     @apply bg-pearl font-sans text-ink antialiased;
     background-image:
-      radial-gradient(1200px 600px at 10% -10%, rgba(142, 245, 212, 0.28), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgba(36, 107, 253, 0.12), transparent 60%),
-      radial-gradient(800px 600px at 50% 110%, rgba(223, 248, 255, 0.9), transparent 60%);
+      radial-gradient(1200px 600px at 10% -10%, var(--glow-a), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, var(--glow-b), transparent 60%),
+      radial-gradient(800px 600px at 50% 110%, var(--glow-c), transparent 60%);
     min-height: 100dvh;
   }
   @media (min-width: 1024px) {
@@ -76,19 +118,23 @@
 
 @layer components {
   .glass {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+    background: linear-gradient(135deg, rgb(var(--c-white) / 0.78), rgb(var(--c-white) / 0.52));
     backdrop-filter: blur(22px) saturate(170%);
     -webkit-backdrop-filter: blur(22px) saturate(170%);
-    border: 1px solid rgba(255, 255, 255, 0.85);
+    border: 1px solid rgb(var(--c-white) / 0.85);
     @apply shadow-glass;
   }
 
   .glass-strong {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(247, 253, 252, 0.8));
+    background: linear-gradient(135deg, rgb(var(--c-white) / 0.92), rgb(var(--c-white) / 0.8));
     backdrop-filter: blur(28px) saturate(180%);
     -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    border: 1px solid rgb(var(--c-white) / 0.95);
     @apply shadow-glass;
+  }
+  .dark .glass,
+  .dark .glass-strong {
+    border-color: rgb(255 255 255 / 0.07);
   }
 
   .glass-dark {
@@ -132,7 +178,7 @@
   .shimmer {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(90deg, rgba(230, 233, 238, 0.6), rgba(240, 252, 255, 0.9));
+    background: linear-gradient(90deg, rgb(var(--c-silver-soft) / 0.6), rgb(var(--c-ice-soft) / 0.9));
   }
   .shimmer::after {
     content: "";
@@ -161,6 +207,43 @@
   .safe-bottom {
     padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
   }
+}
+
+/* Arabic (right-to-left). Until the translation pass runs, hide the English text briefly (no flash). */
+html[lang="ar"]:not(.i18n-ready) body {
+  opacity: 0;
+  /* Safety net: never stay hidden, even if scripts fail. */
+  animation: rr-reveal 0s linear 1.5s forwards;
+}
+@keyframes rr-reveal {
+  to {
+    opacity: 1;
+  }
+}
+html[lang="ar"] body {
+  transition: opacity 0.2s ease;
+}
+[dir="rtl"] body,
+[dir="rtl"] .font-sans,
+[dir="rtl"] .font-display,
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3 {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+}
+[dir="rtl"] .italic {
+  font-style: normal;
+}
+[dir="rtl"] .eyebrow,
+[dir="rtl"] [class*="tracking-"] {
+  letter-spacing: 0;
+}
+/* Directional icons point the other way in RTL. */
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-chevron-right,
+[dir="rtl"] .lucide-chevron-left {
+  transform: scaleX(-1);
 }
 
 @keyframes gradient-pan {

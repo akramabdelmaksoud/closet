@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Sparkles, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { OutfitCollage } from "@/components/outfit/outfit-visuals";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { OCCASIONS } from "@/lib/constants/styles";
 import { generateOutfits } from "@/lib/engine/recommend";
 import { useDeleteSchedule, useItems, useOutfits, useProfile, useSaveOutfit, useSaveSchedule, useSchedules, useSettings } from "@/lib/hooks/queries";
 import type { ClothingItem, Occasion } from "@/lib/types";
-import { cn, todayISO, uid } from "@/lib/utils";
+import { cn, todayISO, uiLocale, uid } from "@/lib/utils";
 import { personalContext } from "@/lib/profile/traits";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -27,6 +27,9 @@ export default function PlannerPage() {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [day, setDay] = useState<string | null>(null);
+  // Month name in the app language — set after mount so it matches the server-rendered page first.
+  const [locale, setLocale] = useState<string | undefined>(undefined);
+  useEffect(() => setLocale(uiLocale()), []);
   const today = todayISO();
 
   const cells = useMemo(() => {
@@ -52,7 +55,7 @@ export default function PlannerPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Outfit planner</p>
-          <h1 className="mt-1 text-5xl font-semibold">{cursor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h1>
+          <h1 className="mt-1 text-5xl font-semibold">{cursor.toLocaleDateString(locale, { month: "long", year: "numeric" })}</h1>
           <p className="mt-1 text-ink-muted">Schedule looks ahead — mornings become effortless.</p>
         </div>
         <div className="flex gap-2">
@@ -135,7 +138,7 @@ function DayDialog({ date, onClose }: { date: string | null; onClose: () => void
 
   return (
     <Dialog open={!!date} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={date ? new Date(`${date}T12:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : ""} description="Choose a saved look or let RR AI compose one.">
+      <DialogContent title={date ? new Date(`${date}T12:00`).toLocaleDateString(uiLocale(), { weekday: "long", month: "long", day: "numeric" }) : ""} description="Choose a saved look or let RR AI compose one.">
         <div className="space-y-5">
           <Input aria-label="Note" placeholder="Note — e.g. Client lunch" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-ice-soft p-3">

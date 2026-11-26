@@ -124,6 +124,7 @@ export function createSupabaseRepo(): Repo {
         // Personal style profile lives on the user's own auth record (no schema change; private to them).
         // Accounts created before personal profiles keep their hijab styling until they choose otherwise.
         traits: (auth.user?.user_metadata?.traits as ProfileTraits | undefined) ?? null,
+        reminders: (auth.user?.user_metadata?.reminders as Profile["reminders"]) ?? null,
         wearsHijab: auth.user?.user_metadata?.traits
           ? (auth.user.user_metadata.traits as ProfileTraits).gender === "female" && (auth.user.user_metadata.traits as ProfileTraits).modesty === "hijab"
           : auth.user?.user_metadata?.wears_hijab !== false,
@@ -143,12 +144,13 @@ export function createSupabaseRepo(): Repo {
       if (p.onboarded !== undefined) row.onboarded = p.onboarded;
       must(await sb.from("profiles").upsert(row));
       // Stored on the auth user so no schema change is required.
-      if (p.wearsHijab !== undefined || p.traits !== undefined) {
+      if (p.wearsHijab !== undefined || p.traits !== undefined || p.reminders !== undefined) {
         const data: Row = {};
+        if (p.reminders !== undefined) data.reminders = p.reminders;
         if (p.traits !== undefined) {
           data.traits = p.traits;
           data.wears_hijab = !!p.traits && p.traits.gender === "female" && p.traits.modesty === "hijab";
-        } else data.wears_hijab = p.wearsHijab;
+        } else if (p.wearsHijab !== undefined) data.wears_hijab = p.wearsHijab;
         const { error } = await sb.auth.updateUser({ data });
         if (error) throw new Error(error.message);
       }

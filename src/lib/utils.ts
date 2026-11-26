@@ -90,3 +90,8 @@ export function decodeShare<T>(token: string): T | null {
 export function pickRandom<T>(arr: T[]): T | undefined {
   return arr[Math.floor(Math.random() * arr.length)];
 }
+
+/** Locale for dates and times that follows the app language (Arabic or the device default). */
+export function uiLocale(): string | undefined {
+  return typeof document !== "undefined" && document.documentElement.lang === "ar" ? "ar" : undefined;
+}

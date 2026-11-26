@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
+import { Translator } from "@/components/i18n/translator";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -26,6 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <MotionConfig reducedMotion="user" transition={{ type: "spring", stiffness: 260, damping: 28 }}>
         {children}
       </MotionConfig>
+      <Translator />
       <Toaster
         position="top-center"
         toastOptions={{

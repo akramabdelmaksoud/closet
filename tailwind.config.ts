@@ -3,18 +3,21 @@ import animate from "tailwindcss-animate";
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
+  darkMode: "class",
   theme: {
     container: { center: true, padding: "1rem", screens: { "2xl": "1280px" } },
     extend: {
       colors: {
+        // Theme-aware neutrals (see globals.css): these flip in dark mode.
+        white: "rgb(var(--c-white) / <alpha-value>)",
         emerald: { DEFAULT: "#14B88F", deep: "#0A7C61", ink: "#065846" },
         teal: { DEFAULT: "#00BFA6", deep: "#00806F" },
         aqua: { DEFAULT: "#8EF5D4", soft: "#C8FBEA" },
         royal: { DEFAULT: "#246BFD", deep: "#1A4FCC" },
-        ice: { DEFAULT: "#DFF8FF", soft: "#F0FCFF" },
-        pearl: { DEFAULT: "#FBFAF7", warm: "#F4F1EA" },
-        silver: { DEFAULT: "#C9CED6", soft: "#E6E9EE", deep: "#8A93A0" },
-        ink: { DEFAULT: "#0E2A2F", soft: "#38545A", muted: "#5B7177" },
+        ice: { DEFAULT: "rgb(var(--c-ice) / <alpha-value>)", soft: "rgb(var(--c-ice-soft) / <alpha-value>)" },
+        pearl: { DEFAULT: "rgb(var(--c-pearl) / <alpha-value>)", warm: "rgb(var(--c-pearl-warm) / <alpha-value>)" },
+        silver: { DEFAULT: "#C9CED6", soft: "rgb(var(--c-silver-soft) / <alpha-value>)", deep: "#8A93A0" },
+        ink: { DEFAULT: "rgb(var(--c-ink) / <alpha-value>)", soft: "rgb(var(--c-ink-soft) / <alpha-value>)", muted: "rgb(var(--c-ink-muted) / <alpha-value>)" },
         border: "rgba(14, 42, 47, 0.08)",
         ring: "#14B88F",
       },

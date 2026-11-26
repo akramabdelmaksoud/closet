@@ -24,7 +24,7 @@ import { urlToDataUrl, type PressFailure } from "@/lib/image/studio";
 import { useItems, useOutfits, useProfile, useSaveOutfit, useSettings, useWeather } from "@/lib/hooks/queries";
 import { WOMEN_ONLY_CATEGORIES, describeForStylist, personalContext } from "@/lib/profile/traits";
 import type { ClothingItem, Occasion, Slot } from "@/lib/types";
-import { cn, uid } from "@/lib/utils";
+import { cn, uiLocale, uid } from "@/lib/utils";
 
 type Source = "suggested" | "saved" | "mix";
 
@@ -116,7 +116,7 @@ function TryOn() {
   const saveLook = async () => {
     if (!pieces.length) return;
     const now = new Date().toISOString();
-    await saveOutfit.mutateAsync({ id: uid(), name: `Try-on ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}`, itemIds: pieces.map((p) => p.id), occasion, style: null, score: score?.score ?? null, favorite: false, createdAt: now, updatedAt: now });
+    await saveOutfit.mutateAsync({ id: uid(), name: `Try-on ${new Date().toLocaleDateString(uiLocale(), { month: "short", day: "numeric" })}`, itemIds: pieces.map((p) => p.id), occasion, style: null, score: score?.score ?? null, favorite: false, createdAt: now, updatedAt: now });
     toast.success("Saved to your looks");
   };
 
