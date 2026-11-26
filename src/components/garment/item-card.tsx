@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Heart } from "lucide-react";
+import { Heart, WashingMachine } from "lucide-react";
 import { getCategory } from "@/lib/constants/categories";
 import { colorName } from "@/lib/engine/color";
 import { isHijabFriendly } from "@/lib/engine/modesty";
+import { isInLaundry } from "@/lib/items/status";
 import { useProfile, useSaveItem } from "@/lib/hooks/queries";
 import { personalContext } from "@/lib/profile/traits";
 import type { ClothingItem } from "@/lib/types";
@@ -27,7 +28,12 @@ export function ItemCard({ item, index = 0, href, onSelect, selected, compact }:
             {colorName(item.primaryColor)}
           </span>
         )}
-        {!compact && modest && !isHijabFriendly(item) && (
+        {!compact && isInLaundry(item) && (
+          <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-royal/85 px-2.5 py-1 text-[0.62rem] font-semibold text-white backdrop-blur">
+            <WashingMachine className="size-3" /> In the wash
+          </span>
+        )}
+        {!compact && !isInLaundry(item) && modest && !isHijabFriendly(item) && (
           <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-[0.62rem] font-semibold text-white backdrop-blur" title="This piece fails the hijab check and is never used in suggested looks.">
             Not in looks
           </span>

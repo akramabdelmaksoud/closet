@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { getRepo, type RecommendationLog } from "@/lib/data/repo";
 import type { AvatarConfig } from "@/lib/avatar/model";
+import { isWishlist } from "@/lib/items/status";
 import { registerCustomCategories } from "@/lib/constants/categories";
 import type {
   CategoryDef,
@@ -76,10 +77,19 @@ export function useAddCategory() {
   });
 }
 
+/** Pieces she owns (wishlist pieces are kept out of everything wardrobe-related). */
 export function useItems() {
   useCategories();
-  return useQuery({ queryKey: qk.items, queryFn: async () => (await getRepo()).listItems() });
+  return useQuery({ queryKey: qk.items, queryFn: async () => (await getRepo()).listItems(), select: selectOwned });
 }
+
+/** Pieces on her wishlist (not owned yet). */
+export function useWishlist() {
+  useCategories();
+  return useQuery({ queryKey: qk.items, queryFn: async () => (await getRepo()).listItems(), select: selectWishlist });
+}
+const selectOwned = (all: ClothingItem[]) => all.filter((i) => !isWishlist(i));
+const selectWishlist = (all: ClothingItem[]) => all.filter(isWishlist);
 
 export function useItem(id: string) {
   const q = useItems();

@@ -1,20 +1,23 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CloudSun, Crown, DoorOpen, Gem, LineChart, Palette, ScanLine, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, CalendarDays, CloudSun, Crown, DoorOpen, Flame, Gem, Heart, LineChart, Palette, PersonStanding, ScanFace, Sparkles, UserRound } from "lucide-react";
 import { CursorGlow, Logo, Orbs, Reveal } from "@/components/fx/effects";
 import { GarmentArt } from "@/components/garment/garment-art";
 import { HeroLook } from "@/components/landing/hero-look";
 import { Button } from "@/components/ui/button";
 
 const FEATURES = [
-  { icon: Crown, title: "Hijab Studio", body: "Hijab of the day, a shade matcher for every piece you own, six drape styles and fabric advice for today's weather." },
-  { icon: Sparkles, title: "RR AI Stylist", body: "A private luxury consultant that composes looks from what you already own — for work, dinner, travel or the weekend." },
-  { icon: Wand2, title: "Smart Match", body: "Pick a jacket, top or shoes. Get the full outfit, the right bag, jewelry and color coordination instantly." },
-  { icon: Palette, title: "Color Harmony Engine", body: "Every look is scored for color harmony, season, occasion, style and weather — with the reasons why." },
-  { icon: ScanLine, title: "AI Recognition", body: "Drop a photo. RR detects colors, pattern and category, then catalogues the piece for you." },
+  { icon: Sparkles, title: "RR AI Stylist", body: "A private consultant that composes looks from what you already own — for work, dinner, travel or the weekend." },
+  { icon: UserRound, title: "Styled for you", body: "Tell us who you are — hijabi, modest, open to every trend, or menswear — plus your shape, height and coloring. Every suggestion follows your rules." },
+  { icon: PersonStanding, title: "Virtual try-on", body: "Build an avatar that looks like you, then try any outfit on before you get dressed." },
+  { icon: Crown, title: "Hijab Studio", body: "Hijab of the day, a shade matcher for every piece, six drape styles and fabric advice for today's weather." },
+  { icon: ScanFace, title: "Rate my look", body: "Snap your outfit and get a kind score, what's working and a few small tweaks." },
+  { icon: Flame, title: "Daily Look streak", body: "One photo a day after getting ready — build a streak and a private gallery of your style." },
+  { icon: Palette, title: "Color Harmony Engine", body: "Every look is scored for color, season, occasion, style and weather — with the reasons why." },
   { icon: CloudSun, title: "Weather-aware", body: "Live forecasts translate into layers, shoes and accessories — before you open the wardrobe." },
   { icon: DoorOpen, title: "Virtual Closet", body: "Hanging rails, shoe shelves, bag displays and jewelry drawers — your dressing room, reimagined." },
   { icon: CalendarDays, title: "Outfit Planner", body: "Schedule a week of looks. Mornings become a ritual instead of a rush." },
-  { icon: LineChart, title: "Closet Intelligence", body: "Cost per wear, most-loved pieces, missing essentials, color and seasonal gaps." },
+  { icon: Heart, title: "Wishlist", body: "Save what's missing, see how many new looks each piece unlocks, and shop it in one tap." },
+  { icon: LineChart, title: "Closet Intelligence", body: "Cost per wear, most-loved pieces, laundry, missing essentials, color and seasonal gaps." },
 ];
 
 export default function Landing() {
@@ -35,20 +38,20 @@ export default function Landing() {
       <main id="main">
         <section className="mx-auto grid min-h-[100dvh] max-w-6xl items-center gap-12 px-5 pb-16 pt-32 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <p className="eyebrow">The AI luxury stylist made for hijabi girls</p>
+            <p className="eyebrow">Your personal AI stylist — hijab-first, made for everyone</p>
             <h1 className="mt-5 text-6xl font-semibold leading-[0.95] sm:text-7xl lg:text-8xl">
-              Your hijab.<br />
+              Your style.<br />
               <span className="text-lux italic">Every trend.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-ink-muted">
-              Quiet luxury, glam nights, street style, poetcore — every look the fashion world loves, styled beautifully with your hijab. RR Closet knows your wardrobe, your hijab drawer, the forecast and your calendar.
+              Quiet luxury, glam nights, street style, poetcore — styled for you. Hijabi, modest, open to every trend, or menswear: RR Closet learns who you are, knows your wardrobe, the forecast and your calendar, and dresses you beautifully. Free..
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg"><Link href="/signup">Create my closet <ArrowRight /></Link></Button>
               <Button asChild size="lg" variant="glass"><Link href="/home">Explore the demo</Link></Button>
             </div>
             <dl className="mt-12 grid max-w-md grid-cols-3 gap-4">
-              {[["6", "scoring dimensions"], ["12", "style signatures"], ["36", "garment categories"]].map(([n, l]) => (
+              {[["4", "style profiles"], ["12", "style signatures"], ["2", "languages"]].map(([n, l]) => (
                 <div key={l}>
                   <dt className="font-display text-4xl font-semibold text-ink">{n}</dt>
                   <dd className="text-xs text-ink-muted">{l}</dd>
@@ -86,7 +89,8 @@ export default function Landing() {
                   <p className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-aqua">How it works</p>
                   <ol className="mt-6 space-y-6">
                     {[
-                      ["Catalogue", "Photograph pieces — AI fills in color, pattern and category."],
+                      ["Tell us about you", "Hijab, modest, all styles or menswear — plus your shape and coloring."],
+                      ["Catalogue", "Photograph pieces — colors and pattern are detected and the photo is studio-framed."],
                       ["Compose", "Your stylist generates scored outfits for any occasion and forecast."],
                       ["Wear & learn", "Log wears; RR learns your favorites and finds what's missing."],
                     ].map(([t, b], i) => (
@@ -113,8 +117,8 @@ export default function Landing() {
         <section className="mx-auto max-w-3xl px-5 py-24 text-center">
           <Reveal>
             <Gem className="mx-auto size-8 text-emerald-deep" />
-            <h2 className="mt-5 text-5xl font-semibold leading-tight sm:text-6xl">Modest is your <span className="text-lux italic">signature</span> — not a limit.</h2>
-            <p className="mx-auto mt-4 max-w-xl text-ink-muted">Everything any wardrobe app can do, made first for the girl who wears her hijab with pride.</p>
+            <h2 className="mt-5 text-5xl font-semibold leading-tight sm:text-6xl">Your style is your <span className="text-lux italic">signature</span>.</h2>
+            <p className="mx-auto mt-4 max-w-xl text-ink-muted">Made first for the girl who wears her hijab with pride — and for everyone who wants to look and feel their best. Modest when you choose it, every trend when you want it.</p>
             <div className="mt-8 flex justify-center gap-3">
               <Button asChild size="lg"><Link href="/signup">Start free <ArrowRight /></Link></Button>
             </div>

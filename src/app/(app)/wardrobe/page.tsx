@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Plus, Search, Shirt } from "lucide-react";
+import { Heart, Plus, Search, Shirt, Sparkles, WashingMachine } from "lucide-react";
+import { toast } from "sonner";
 import { useMemo, useState } from "react";
 import { ItemCard } from "@/components/garment/item-card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,8 @@ import { Select } from "@/components/ui/field";
 import { Chip, EmptyState, Skeleton } from "@/components/ui/misc";
 import { CATEGORY_GROUPS, categoriesForGroup } from "@/lib/constants/categories";
 import { colorName } from "@/lib/engine/color";
-import { useItems } from "@/lib/hooks/queries";
+import { useItems, useSaveItem } from "@/lib/hooks/queries";
+import { isInLaundry, visibleTags, withLaundry } from "@/lib/items/status";
 import { useUi } from "@/lib/store/ui";
 import type { CategoryGroup } from "@/lib/types";
 
@@ -22,6 +24,9 @@ export default function WardrobePage() {
   const [category, setCategory] = useState<string>("all");
   const [q, setQ] = useState("");
   const [favOnly, setFavOnly] = useState(false);
+  const [washOnly, setWashOnly] = useState(false);
+  const save = useSaveItem();
+  const inWash = useMemo(() => items.filter(isInLaundry), [items]);
   const [sort, setSort] = useState<Sort>("recent");
 
   const counts = useMemo(() => {
@@ -36,8 +41,9 @@ export default function WardrobePage() {
       if (group !== "all" && i.group !== group) return false;
       if (category !== "all" && i.category !== category) return false;
       if (favOnly && !i.favorite) return false;
+      if (washOnly && !isInLaundry(i)) return false;
       if (!term) return true;
-      return [i.name, i.brand ?? "", i.category, colorName(i.primaryColor), ...i.tags, ...i.styles].join(" ").toLowerCase().includes(term);
+      return [i.name, i.brand ?? "", i.category, colorName(i.primaryColor), ...visibleTags(i.tags), ...i.styles].join(" ").toLowerCase().includes(term);
     });
     const sorters: Record<Sort, (a: (typeof list)[0], b: (typeof list)[0]) => number> = {
       recent: (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
@@ -47,7 +53,7 @@ export default function WardrobePage() {
       name: (a, b) => a.name.localeCompare(b.name),
     };
     return [...list].sort(sorters[sort]);
-  }, [items, group, category, q, favOnly, sort]);
+  }, [items, group, category, q, favOnly, washOnly, sort]);
 
   const subcats = group === "all" ? [] : categoriesForGroup(group).filter((c) => items.some((i) => i.category === c.slug));
 
@@ -78,6 +84,11 @@ export default function WardrobePage() {
             <Chip active={favOnly} onClick={() => setFavOnly((v) => !v)} className="h-11">
               <Heart className="size-3.5" /> Favorites
             </Chip>
+            {inWash.length > 0 && (
+              <Chip active={washOnly} onClick={() => setWashOnly((v) => !v)} className="h-11">
+                <WashingMachine className="size-3.5" /> In the wash · {inWash.length}
+              </Chip>
+            )}
             <Select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 w-40 rounded-full text-sm">
               <option value="recent">Newest</option>
               <option value="most">Most worn</option>
@@ -108,6 +119,15 @@ export default function WardrobePage() {
           )}
         </AnimatePresence>
       </div>
+
+      {washOnly && inWash.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-ice/70 px-4 py-3">
+          <p className="text-sm text-ink-soft"><WashingMachine className="mr-1.5 inline size-4" />These pieces are left out of every suggestion until they're clean.</p>
+          <Button size="sm" variant="outline" loading={save.isPending} onClick={async () => { for (const i of inWash) await save.mutateAsync(withLaundry(i, false)); setWashOnly(false); toast.success("Laundry done", { description: "Everything is back in rotation." }); }}>
+            <Sparkles /> All clean
+          </Button>
+        </div>
+      )}
 
       <section className="mt-6" aria-live="polite">
         {isLoading ? (

@@ -19,7 +19,7 @@ const sans = Manrope({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "RR Closet — Your Personal AI Luxury Stylist", template: "%s · RR Closet" },
+  title: { default: "RR Closet — Your Personal AI Stylist", template: "%s · RR Closet" },
   description:
     "RR Closet is a luxury digital wardrobe with an AI stylist: catalogue your closet, generate outfits scored for color, season, occasion and weather, and plan every look.",
   applicationName: "RR Closet",

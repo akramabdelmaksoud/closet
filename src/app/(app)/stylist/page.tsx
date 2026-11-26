@@ -16,6 +16,7 @@ import { closetSummary } from "@/lib/engine/intelligence";
 import { describeItem } from "@/lib/engine/analytics";
 import { generateOutfits, smartMatch } from "@/lib/engine/recommend";
 import { isHijabFriendly } from "@/lib/engine/modesty";
+import { isInLaundry } from "@/lib/items/status";
 import { logRecommendation, useAddChat, useChat, useClearChat, useItems, useProfile, useSettings, useWeather } from "@/lib/hooks/queries";
 import type { ChatMessage, ClothingItem, GeneratedOutfit, Occasion, StyleType } from "@/lib/types";
 import { cn, uid } from "@/lib/utils";
@@ -282,7 +283,7 @@ function SmartMatchPanel({ items, initialAnchor }: { items: ClothingItem[]; init
   const { data: profile } = useProfile();
   const { data: weather } = useWeather();
   const { data: settings } = useSettings();
-  const candidates = items.filter((i) => ANCHOR_SLOTS.includes(getCategory(i.category).slot) && (!personalContext(profile).modest || isHijabFriendly(i)));
+  const candidates = items.filter((i) => ANCHOR_SLOTS.includes(getCategory(i.category).slot) && !isInLaundry(i) && (!personalContext(profile).modest || isHijabFriendly(i)));
   const [anchor, setAnchor] = useState<string | null>(initialAnchor && items.some((i) => i.id === initialAnchor) ? initialAnchor : null);
   const [occasion, setOccasion] = useState<Occasion>("everyday");
   const [busy, setBusy] = useState(false);

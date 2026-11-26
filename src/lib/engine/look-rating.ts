@@ -9,6 +9,7 @@ import type { ClothingItem } from "@/lib/types";
 import { HARMONY_COPY, colorName, isNeutral, paletteHarmony } from "./color";
 import { suggestHijabShades } from "./hijab";
 import { isHijabFriendly } from "./modesty";
+import { isInLaundry } from "@/lib/items/status";
 import { undertoneMatch } from "./personal";
 
 const FINISHING_SLOTS = ["hijab", "outer", "bag", "shoes", "jewelry", "scarf", "belt"];
@@ -20,7 +21,7 @@ export function closetMatches(colors: string[], items: ClothingItem[], audience:
   return items
     .filter((i) => {
       const slot = getCategory(i.category).slot;
-      if (!FINISHING_SLOTS.includes(slot)) return false;
+      if (!FINISHING_SLOTS.includes(slot) || isInLaundry(i)) return false;
       if (slot === "hijab" && audience !== "hijab") return false;
       if (slot === "scarf" && audience === "hijab") return false;
       if (audience === "men" && WOMEN_ONLY_CATEGORIES.has(i.category)) return false;

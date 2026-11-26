@@ -36,6 +36,7 @@ import {
   type AvatarConfig,
 } from "@/lib/avatar/model";
 import { compressImage } from "@/lib/image/analyze";
+import { PAID_AI } from "@/lib/ai/flags";
 import { useSaveAvatar, useSetAvatarPhoto } from "@/lib/hooks/queries";
 import { cn } from "@/lib/utils";
 
@@ -107,7 +108,7 @@ export default function AvatarPage() {
       ]
     : PRESET_MODELS.filter((p) => !hijabLocked || p.config.hijabOn).map((p) => ({ name: p.name, config: { ...newAvatar(a.name, p.config), gender: "female" as const } }));
 
-  const TABS: [Tab, string][] = [["body", "Body"], ["skin", "Skin"], ["face", "Face"], ["hair", hijabLocked ? "Hijab" : "Hair"], ["details", "Details"], ["photo", "Photo"]];
+  const TABS: [Tab, string][] = [["body", "Body"], ["skin", "Skin"], ["face", "Face"], ["hair", hijabLocked ? "Hijab" : "Hair"], ["details", "Details"], ...(PAID_AI ? [["photo", "Photo"] as [Tab, string]] : [])];
 
   return (
     <div className="space-y-6">

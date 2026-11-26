@@ -21,6 +21,7 @@ import type {
 import { HARMONY_COPY, colorName, paletteHarmony, paletteSimilarity } from "./color";
 import { covers, hijabCheck, outfitHijabCheck, type CoverNeed } from "./modesty";
 import { personalFit } from "./personal";
+import { isInLaundry, isWishlist } from "@/lib/items/status";
 import { WOMEN_ONLY_CATEGORIES } from "@/lib/profile/traits";
 
 /** Modest (coverage-checked) styling — on for hijab and "modest" profiles. */
@@ -241,6 +242,7 @@ export function scoreOutfit(items: ClothingItem[], ctx: RecommendationContext): 
   if (feels != null && feels < 14 && !slots.has("outer")) missing.push("A warm layer");
   if (!slots.has("bag") && hasBase) missing.push("A bag to finish");
   if (hijabMode && !hijab && hasBase) missing.push("A hijab to coordinate");
+  for (const i of wearable) if (isInLaundry(i)) missing.unshift(`${i.name} is in the wash`);
   if (ctx.gender === "male") for (const i of wearable) if (!genderAllows(ctx, i)) missing.unshift(`${i.name} isn't part of your style profile`);
   for (const p of verdict.problems) if (!missing.includes(p)) missing.unshift(p);
   if (modest && verdict.ok && modesty < 0.7) missing.push("A longer layer for coverage");
@@ -331,6 +333,9 @@ export function generateOutfits(wardrobe: ClothingItem[], ctx: RecommendationCon
       !exclude.has(i.id) &&
       // Hijab / modesty check: mini / sleeveless / sheer / shorts are never proposed.
       (!modest || hijabCheck(i).ok) &&
+      // In the wash (or only on the wishlist) — not available today.
+      !isInLaundry(i) &&
+      !isWishlist(i) &&
       genderAllows(ctx, i) &&
       (i.id === anchor?.id || !bans.has(i.category)),
   );

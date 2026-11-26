@@ -23,8 +23,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               </div>
             ))}
           </div>
-          <p className="font-display text-5xl font-semibold leading-tight text-white">Your hijab,<br /><span className="italic text-aqua">every trend.</span></p>
-          <p className="mt-4 max-w-md text-white/75">The AI luxury stylist made for hijabi girls — your wardrobe, your hijab drawer and looks scored for color, season, occasion and weather.</p>
+          <p className="font-display text-5xl font-semibold leading-tight text-white">Your style,<br /><span className="italic text-aqua">every trend.</span></p>
+          <p className="mt-4 max-w-md text-white/75">Your personal AI stylist — hijab-first and made for everyone. Your wardrobe and looks scored for color, season, occasion and weather, styled the way you choose.</p>
         </div>
       </aside>
       <main id="main" className="flex flex-col px-5 py-8 sm:px-10">

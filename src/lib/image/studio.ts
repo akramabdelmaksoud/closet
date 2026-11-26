@@ -8,6 +8,7 @@
  * When the background is too busy to remove safely, the photo is still cropped,
  * framed and enhanced instead.
  */
+import { PAID_AI } from "@/lib/ai/flags";
 import { loadImage } from "./analyze";
 
 export interface StudioResult {
@@ -121,6 +122,7 @@ export async function studioClean(src: string): Promise<StudioResult> {
     }
     cctx.putImageData(full, 0, 0);
   }
+  steamFabric(cctx, cut.width, cut.height);
   const k = cut.width / W;
   const sx = minX * k, sy = minY * k, sw = (maxX - minX + 1) * k, sh = (maxY - minY + 1) * k;
 
@@ -182,6 +184,45 @@ export async function studioClean(src: string): Promise<StudioResult> {
   return { dataUrl: out.toDataURL("image/jpeg", 0.9), blob, removedBackground: removed };
 }
 
+/**
+ * Free, on-device "steam": smooths soft creases and wrinkle shadows (low-contrast gradients)
+ * while keeping seams, outlines and prints (high-contrast edges) crisp. Edge-preserving blend of
+ * the photo with a blurred copy, weighted by local contrast.
+ */
+export function steamFabric(ctx: CanvasRenderingContext2D, w: number, h: number, strength = 0.85) {
+  const radius = Math.max(3, Math.round(Math.max(w, h) / 220));
+  const blurCanvas = document.createElement("canvas");
+  blurCanvas.width = w;
+  blurCanvas.height = h;
+  const bctx = blurCanvas.getContext("2d", { willReadFrequently: true })!;
+  bctx.filter = `blur(${radius}px)`;
+  bctx.drawImage(ctx.canvas, 0, 0);
+  const src = ctx.getImageData(0, 0, w, h);
+  const blur = bctx.getImageData(0, 0, w, h).data;
+  const d = src.data;
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  const threshold = 26;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (d[i * 4 + 3] < 8) continue;
+      // Sobel-ish local contrast.
+      const gx = lum[i + 1] - lum[i - 1] + 0.5 * (lum[i - w + 1] - lum[i - w - 1] + lum[i + w + 1] - lum[i + w - 1]);
+      const gy = lum[i + w] - lum[i - w] + 0.5 * (lum[i + w - 1] - lum[i - w - 1] + lum[i + w + 1] - lum[i - w + 1]);
+      const g = Math.hypot(gx, gy) / 2;
+      const k = Math.max(0, 1 - g / threshold);
+      const wgt = k * k * strength;
+      if (wgt <= 0.01) continue;
+      const o = i * 4;
+      d[o] += (blur[o] - d[o]) * wgt;
+      d[o + 1] += (blur[o + 1] - d[o + 1]) * wgt;
+      d[o + 2] += (blur[o + 2] - d[o + 2]) * wgt;
+    }
+  }
+  ctx.putImageData(src, 0, 0);
+}
+
 function boxBlur(src: Float32Array, W: number, H: number, r: number) {
   const tmp = new Float32Array(src.length);
   const out = new Float32Array(src.length);
@@ -222,7 +263,7 @@ export type PressFailure = "no-key" | "quota" | "rate-limit" | "timeout" | "reje
 
 /** Human message for each reason AI ironing didn't happen. */
 export const PRESS_FAILURE_COPY: Record<PressFailure, string> = {
-  "no-key": "AI ironing isn't set up yet (no OpenAI key) — the photo was cleaned and framed, but not ironed.",
+  "no-key": "Steamed and studio-framed on your phone — free.",
   quota: "AI ironing is paused: the OpenAI account has run out of credits. The photo was cleaned and framed, but not ironed.",
   "rate-limit": "AI ironing is busy right now — try “Iron with AI” again in a minute.",
   timeout: "AI ironing took too long — try “Iron with AI” again.",
@@ -233,6 +274,7 @@ export const PRESS_FAILURE_COPY: Record<PressFailure, string> = {
 
 /** AI "press & style" via the server (OpenAI image edit). */
 export async function aiPressAndStyle(dataUrl: string, hint?: string, slot?: string): Promise<{ image: string | null; reason?: PressFailure }> {
+  if (!PAID_AI) return { image: null, reason: "no-key" };
   try {
     const res = await fetch("/api/stylist/enhance", {
       method: "POST",

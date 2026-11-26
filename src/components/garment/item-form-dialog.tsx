@@ -14,6 +14,8 @@ import { PATTERNS, SEASONS, STYLE_TYPES } from "@/lib/constants/styles";
 import { colorName, normalizeHex } from "@/lib/engine/color";
 import { analyzeImage, compressImage } from "@/lib/image/analyze";
 import { PRESS_FAILURE_COPY, pressPhoto, urlToDataUrl } from "@/lib/image/studio";
+import { PAID_AI } from "@/lib/ai/flags";
+import { visibleTags } from "@/lib/items/status";
 import { getRepo } from "@/lib/data/repo";
 import { useAddCategory, useCategories, useSaveItem } from "@/lib/hooks/queries";
 import { useUi } from "@/lib/store/ui";
@@ -84,7 +86,7 @@ export function ItemFormDialog() {
       if (isFirst) {
         setDraft((d) => ({ ...d, colors: local.colors.length ? local.colors : d.colors, primaryColor: local.primaryColor, pattern: local.pattern }));
       }
-      const res = await fetch("/api/stylist/recognize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }), signal: AbortSignal.timeout(30_000) })
+      const res = !PAID_AI ? null : await fetch("/api/stylist/recognize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }), signal: AbortSignal.timeout(30_000) })
         .then((r) => r.json())
         .catch(() => null);
       if (res?.available && res.result && isFirst) {
@@ -132,6 +134,7 @@ export function ItemFormDialog() {
 
   const reportPress = (st: Awaited<ReturnType<typeof toStudio>>) => {
     if (st.mode === "ai") toast.success("Ironed & styled by RR AI", { description: "Wrinkles steamed out, neatly shaped on a studio backdrop." });
+    else if (!PAID_AI || st.reason === "no-key") toast.success("Steamed & studio-framed", { description: "Creases softened and centered on a clean backdrop — on your phone, for free." });
     else toast.warning("Not ironed", { description: PRESS_FAILURE_COPY[st.reason ?? "error"], duration: 9000 });
   };
 
@@ -278,7 +281,7 @@ export function ItemFormDialog() {
             <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => e.target.files && addFiles(e.target.files)} aria-label="Upload photos" />
             <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white/60 px-3.5 py-2.5">
               <span className="text-xs">
-                <span className="flex items-center gap-1.5 font-semibold text-ink"><Wand2 className="size-3.5 text-emerald-deep" /> Iron &amp; style with AI</span>
+                <span className="flex items-center gap-1.5 font-semibold text-ink"><Wand2 className="size-3.5 text-emerald-deep" /> {PAID_AI ? "Iron & style with AI" : "Steam & studio-frame"}</span>
                 <span className="text-ink-muted">Wrinkle-free, neatly shaped, studio backdrop</span>
               </span>
               <Switch label="Iron and style photos with AI" checked={studioOn} onChange={setStudioOn} />
@@ -396,7 +399,7 @@ export function ItemFormDialog() {
             </div>
             <Field label="Tags" htmlFor="item-tags" hint="Press Enter to add — e.g. silk, vintage, gift">
               <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-2xl border border-ink/10 bg-white/75 px-3 py-2 focus-within:border-emerald focus-within:ring-4 focus-within:ring-aqua/40">
-                {draft.tags.map((t) => (
+                {visibleTags(draft.tags).map((t) => (
                   <span key={t} className="inline-flex items-center gap-1 rounded-full bg-aqua/40 px-2.5 py-1 text-xs font-semibold text-emerald-ink">
                     {t}
                     <button type="button" onClick={() => set("tags", draft.tags.filter((x) => x !== t))} aria-label={`Remove tag ${t}`}><X className="size-3" /></button>
@@ -414,7 +417,7 @@ export function ItemFormDialog() {
                     }
                   }}
                   className="min-w-[100px] flex-1 bg-transparent text-sm outline-none"
-                  placeholder={draft.tags.length ? "" : "Add a tag"}
+                  placeholder={visibleTags(draft.tags).length ? "" : "Add a tag"}
                 />
               </div>
             </Field>

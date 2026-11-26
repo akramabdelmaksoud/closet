@@ -1,9 +1,11 @@
 import "server-only";
 import OpenAI from "openai";
+import { PAID_AI } from "./flags";
 
 let client: OpenAI | null = null;
 
-export const isOpenAIConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+/** Paid AI is opt-in (free by default) — see src/lib/ai/flags.ts. */
+export const isOpenAIConfigured = () => PAID_AI && Boolean(process.env.OPENAI_API_KEY);
 
 export function getOpenAI(): OpenAI {
   // Fail fast: a stuck call must never freeze the UI (no silent multi-retry stalls).

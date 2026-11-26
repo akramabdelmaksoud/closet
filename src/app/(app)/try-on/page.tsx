@@ -13,10 +13,12 @@ import { ItemVisual } from "@/components/garment/item-visual";
 import { Button } from "@/components/ui/button";
 import { Chip, EmptyState } from "@/components/ui/misc";
 import { describeAvatar } from "@/lib/avatar/model";
+import { PAID_AI } from "@/lib/ai/flags";
 import { getCategory } from "@/lib/constants/categories";
 import { OCCASIONS } from "@/lib/constants/styles";
 import { colorName } from "@/lib/engine/color";
 import { isHijabFriendly } from "@/lib/engine/modesty";
+import { isInLaundry } from "@/lib/items/status";
 import { generateOutfits, scoreOutfit, sortBySlot } from "@/lib/engine/recommend";
 import { urlToDataUrl, type PressFailure } from "@/lib/image/studio";
 import { useItems, useOutfits, useProfile, useSaveOutfit, useSettings, useWeather } from "@/lib/hooks/queries";
@@ -77,7 +79,7 @@ function TryOn() {
   const ctx = useMemo(() => ({ occasion, ...personalContext(profile), weather, hemisphere: settings?.hemisphere }), [occasion, profile, weather, settings?.hemisphere]);
   // Only pieces this person would ever be offered (hijab-checked / menswear / …).
   const allowed = useMemo(
-    () => items.filter((i) => (!ctx.modest || isHijabFriendly(i)) && (ctx.gender !== "male" || !WOMEN_ONLY_CATEGORIES.has(i.category))),
+    () => items.filter((i) => !isInLaundry(i) && (!ctx.modest || isHijabFriendly(i)) && (ctx.gender !== "male" || !WOMEN_ONLY_CATEGORIES.has(i.category))),
     [items, ctx.modest, ctx.gender],
   );
   const suggestions = useMemo(() => generateOutfits(allowed, ctx, { count: 4, variety: seed ? 0.8 : 0 }), [allowed, ctx, seed]);
@@ -178,7 +180,7 @@ function TryOn() {
           )}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button size="sm" onClick={saveLook} disabled={!pieces.length} loading={saveOutfit.isPending}><Bookmark /> Save look</Button>
-            {avatar.photoUrl ? (
+            {!PAID_AI ? null : avatar.photoUrl ? (
               <Button size="sm" variant="outline" onClick={aiTryOn} disabled={!pieces.length || photo?.busy}><Wand2 /> AI photo try-on</Button>
             ) : (
               <Button size="sm" variant="outline" asChild><Link href="/avatar"><Camera /> Add a photo for AI try-on</Link></Button>

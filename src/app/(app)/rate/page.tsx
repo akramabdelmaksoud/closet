@@ -10,6 +10,7 @@ import { LiveCamera } from "@/components/streak/live-camera";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/misc";
 import { VERDICT_COPY, type LookRating } from "@/lib/ai/rating";
+import { PAID_AI } from "@/lib/ai/flags";
 import { OCCASIONS } from "@/lib/constants/styles";
 import { closetMatches, rateOnDevice } from "@/lib/engine/look-rating";
 import { analyzeImage, compressImage } from "@/lib/image/analyze";
@@ -40,7 +41,7 @@ export default function RatePage() {
     try {
       const { colors } = await analyzeImage(dataUrl);
       const matches = closetMatches(colors, items, audience, 3);
-      const res = await fetch("/api/stylist/rate", {
+      const res = !PAID_AI ? null : await fetch("/api/stylist/rate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(45_000),
@@ -64,7 +65,7 @@ export default function RatePage() {
       setResult({
         rating: rateOnDevice(colors, { audience, traits: profile?.traits, closet: items }),
         matches,
-        note: "Quick color read — full AI styling notes return when the AI stylist is back online.",
+        note: PAID_AI ? "Quick color read — full AI styling notes return when the AI stylist is back online." : undefined,
       });
     } catch {
       toast.error("Couldn't read that photo", { description: "Please try another one." });

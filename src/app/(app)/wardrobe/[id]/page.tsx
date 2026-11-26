@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Heart, Pencil, Shirt, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { ArrowLeft, Heart, Pencil, Shirt, Sparkles, Trash2, Wand2, WashingMachine } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AiThinking, LuxuryLoader } from "@/components/fx/effects";
@@ -18,7 +18,9 @@ import { useDeleteItem, useItem, useLogWear, useOutfits, useProfile, useSaveItem
 import { useUi } from "@/lib/store/ui";
 import { creditFor } from "@/lib/data/image-manifest";
 import { getRepo } from "@/lib/data/repo";
+import { isInLaundry, visibleTags, withLaundry } from "@/lib/items/status";
 import { PRESS_FAILURE_COPY, pressPhoto, urlToDataUrl } from "@/lib/image/studio";
+import { PAID_AI } from "@/lib/ai/flags";
 import { cn, formatCurrency, relativeDays } from "@/lib/utils";
 
 export default function ItemDetailPage() {
@@ -51,13 +53,13 @@ export default function ItemDetailPage() {
       const label = cat.label.replace(/s$/, "").toLowerCase();
       const hint = item.name.toLowerCase().includes(label) ? item.name : `${item.name} (${label})`;
       const st = await pressPhoto(await urlToDataUrl(src), hint, cat.slot);
-      if (st.mode !== "ai") {
+      if (st.mode !== "ai" && PAID_AI && st.reason !== "no-key") {
         toast.warning("Not ironed", { description: PRESS_FAILURE_COPY[st.reason ?? "error"], duration: 9000 });
         return;
       }
       const url = await (await getRepo()).uploadImage(st.dataUrl, st.blob);
       await save.mutateAsync({ ...item, images: item.images.map((x, i) => (i === active ? url : x)) });
-      toast.success("Ironed & styled by RR AI", { description: "Your piece looks freshly pressed." });
+      toast.success(st.mode === "ai" ? "Ironed & styled by RR AI" : "Steamed & studio-framed", { description: "Your piece looks freshly pressed." });
     } catch {
       toast.error("Couldn't iron this photo", { description: "Please try again." });
     } finally {
@@ -84,9 +86,17 @@ export default function ItemDetailPage() {
               </div>
             )}
           </div>
+          <Button
+            variant={isInLaundry(item) ? "primary" : "outline"}
+            size="sm"
+            className="mr-2 mt-3"
+            onClick={() => save.mutate(withLaundry(item, !isInLaundry(item)), { onSuccess: () => toast.success(isInLaundry(item) ? "Back in your closet" : "Marked as in the wash", { description: isInLaundry(item) ? "It can be suggested again." : "It won't be suggested until it's clean." }) })}
+          >
+            <WashingMachine /> {isInLaundry(item) ? "Clean — back in closet" : "In the wash"}
+          </Button>
           {item.images[active] && (
             <Button variant="outline" size="sm" className="mt-3" onClick={ironPhoto} loading={ironing}>
-              <Wand2 /> Iron with AI
+              <Wand2 /> {PAID_AI ? "Iron with AI" : "Steam & frame"}
             </Button>
           )}
           {creditFor(item.images[active]) && (
@@ -138,7 +148,7 @@ export default function ItemDetailPage() {
           <div className="mt-6 space-y-3 text-sm">
             <Row label="Seasons">{item.seasons.map((s) => <Badge key={s} tone="emerald">{s}</Badge>)}</Row>
             {item.styles.length > 0 && <Row label="Style">{item.styles.map((s) => <Badge key={s} tone="royal">{STYLE_LABEL[s]}</Badge>)}</Row>}
-            {item.tags.length > 0 && <Row label="Tags">{item.tags.map((t) => <Badge key={t}>#{t}</Badge>)}</Row>}
+            {visibleTags(item.tags).length > 0 && <Row label="Tags">{visibleTags(item.tags).map((t) => <Badge key={t}>#{t}</Badge>)}</Row>}
             {item.purchaseDate && <Row label="Purchased"><span className="text-ink-soft">{new Date(item.purchaseDate).toLocaleDateString()}</span></Row>}
             {item.notes && <p className="rounded-3xl bg-white/60 p-4 italic text-ink-soft">“{item.notes}”</p>}
           </div>
